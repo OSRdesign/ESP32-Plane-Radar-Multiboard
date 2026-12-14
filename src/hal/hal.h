@@ -22,4 +22,14 @@ bool touchPoint(int& x, int& y);
 void setOrientation(int n);
 int defaultRotation();
 const char* panelName();  // display controller, for diagnostics
+void setBrightness(int percent);
+
+// Calibration of resistive touch panels; capacitive boards return false.
+bool canCalibrateTouch();
+bool touchRaw(int& x, int& y);  // raw controller readings while pressed
+// Fits n targets (screen position in the current rotation, raw reading), applies the result
+// and returns it in out. False when the readings make no sense.
+bool calibrateTouch(const int* sx, const int* sy, const int* rx, const int* ry, int n, int16_t out[4]);
+void setTouchCalibration(const int16_t cal[4]);
+void getTouchCalibration(int16_t out[4]);
 }  // namespace hal

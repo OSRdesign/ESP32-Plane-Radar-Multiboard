@@ -74,32 +74,27 @@ build fails without it.
 
 ## First-boot setup
 
-1. Power the board. With no saved settings it starts a Wi-Fi access point and shows
-   **PlaneRadar-Setup**.
-2. On a phone or computer, join the open Wi-Fi network `PlaneRadar-Setup`.
-3. Open `http://192.168.4.1` in a browser.
-4. Fill in the form:
-   - **Wi-Fi name** and **Wi-Fi password**: the network your receiver is on.
-   - **Receiver IP address**: the local IP of your tar1090 receiver, e.g. `192.168.1.50`
-     (a leading `http://` or a trailing path is stripped automatically).
-   - **Latitude** and **Longitude**: the centre of the radar in decimal degrees,
-     e.g. `52.3676` and `4.9041`.
-5. Press **Save and connect**. The board restarts, connects to your Wi-Fi and starts plotting.
+A new board walks you through setup on its own screen:
 
-If the board cannot join the saved Wi-Fi it keeps retrying. To change the settings, use
-**Menu → Re-run setup**.
+1. **Wi-Fi:** pick your network (2.4 GHz) and type the password.
+2. **Receiver:** the board searches your network for tar1090 / readsb / dump1090 and lists what it
+   finds. You can also type an address such as `192.168.1.50` or `192.168.1.50:8080/data/`.
+3. **Radar centre:** taken from your receiver if it publishes it, otherwise type latitude and longitude.
+4. **Screen:** choose the orientation and brightness, then **Start radar**.
+
+Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `PlaneRadar-Setup`
+(the password is shown on screen and changes each time) and fill in the form.
 
 ## Usage
 
 - **Tap** the screen or the range button: cycle 10 → 25 → 50 → 100 → 10 km.
-- **Menu** button (or hold the screen for 5 seconds, then release):
-  - **Landscape / Portrait / Landscape flip / Portrait flip**: rotates immediately and is remembered.
-  - **Re-run setup**: tap twice. Clears all settings and restarts into the setup portal.
-  - **Back**: return to the radar.
+- **Menu** button (or hold the screen for 5 seconds, then release): settings for Wi-Fi, receiver,
+  location, screen orientation and brightness, touch calibration (CYD), and **About** with
+  **Erase all settings** (two taps). Changing Wi-Fi, receiver or location restarts the board.
 - Each aircraft points along its track: amber within 2 km, blue above 30,000 ft, teal otherwise.
 - **Over head** shows the nearest aircraft with a callsign within 2 km of the radar centre.
 - The data refreshes every 5 seconds. If the receiver stops answering, the last planes turn grey and
-  disappear after 30 seconds.
+  disappear after 30 seconds. If Wi-Fi drops, the board keeps retrying.
 
 ## Troubleshooting
 
@@ -107,10 +102,10 @@ If the board cannot join the saved Wi-Fi it keeps retrying. To change the settin
 |---|---|
 | Colours are wrong (inverted, e.g. white background) on a CYD | Flash the `cyd_invert` env. |
 | Screen is mirrored, rotated, blank or shows noise on a CYD | The serial log shows the detected panel; see [docs/BOARDS.md](docs/BOARDS.md) to force the other one. A dark screen can also mean the backlight is on GPIO27. |
-| Taps or holds are not detected on a CYD | Press firmly (resistive touch) and check the touch pins in [docs/BOARDS.md](docs/BOARDS.md). |
+| Taps land in the wrong place on a CYD | **Menu → Touch** to calibrate. Press firmly (resistive touch). |
 | Menu buttons react at the wrong spot (mirrored or rotated) on a CYD | The touch axes differ on your board variant; see the touch note in [docs/BOARDS.md](docs/BOARDS.md). |
-| Status shows **Offline** | The receiver did not answer with valid JSON. Check the IP, that `http://<ip>/tar1090/data/aircraft.json` opens in a browser from the same network, and that the receiver does not require HTTPS. Re-enter the IP via the menu (hold the screen 5 seconds, release, **Re-run setup**). |
-| Stays on "Connecting to Wi-Fi" | Check the name/password and that the network is 2.4 GHz; **Menu → Re-run setup** to re-enter them. |
+| Status shows **Offline** | The receiver did not answer with valid JSON. Check the IP, that `http://<ip>/tar1090/data/aircraft.json` opens in a browser from the same network, and that the receiver does not require HTTPS. Set it again under **Menu → Receiver**. |
+| Stays on "Connecting to Wi-Fi" | Check the name/password and that the network is 2.4 GHz; **Menu → Wi-Fi** to re-enter them. |
 | No aircraft shown but receiver online | No aircraft within the current range: tap to increase it, and check the latitude/longitude. |
 | Build fails on Windows fetching libraries | Install Git and make sure it is on `PATH`. |
 
@@ -118,14 +113,14 @@ If the board cannot join the saved Wi-Fi it keeps retrying. To change the settin
 
 ```
 platformio.ini           build environments (core2, cyd, ...) and pinned libraries
-src/main.cpp             setup/loop, app state, touch gestures (tap / 5 s hold)
-src/menu.*               on-screen menu (orientation, re-run setup)
+src/main.cpp             setup/loop
+src/ui/                  LVGL screens: radar, setup wizard, settings
+src/net/                 receiver polling and search, phone portal
 src/hal/hal.h            board-abstraction interface (display, touch, battery)
 src/hal/board_core2.cpp  M5Stack Core2 implementation (M5Unified)
 src/hal/board_cyd.cpp    Cheap Yellow Display implementation (LovyanGFX)
 src/geo.*                distance and bearing maths
-src/config.*             settings in NVS and the setup web portal
-src/radar.*              tar1090 fetch and radar drawing
+src/config.*             settings in NVS
 docs/BOARDS.md           per-board pins, variants, adding a new board
 legacy/                  original single-file Core2 sketch (reference only)
 ```

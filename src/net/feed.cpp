@@ -1,16 +1,15 @@
 #include "feed.h"
 
-#include <HTTPClient.h>
 #include <WiFi.h>
 #include <string.h>
 
 #include "../geo.h"
+#include "http.h"
 #include "tar1090_parse.h"
 
 namespace feed {
 namespace {
 
-constexpr char TAR1090_PATH[] = "/tar1090/data/aircraft.json";
 constexpr uint32_t FETCH_INTERVAL_MS = 5000;
 constexpr uint16_t HTTP_TIMEOUT_MS = 4500;
 constexpr uint32_t KEEP_DATA_MS = 30000;  // planes stay (greyed) this long without new data
@@ -21,6 +20,7 @@ SemaphoreHandle_t lock = nullptr;
 Snapshot shared;       // guarded by lock
 uint32_t version = 0;  // guarded by lock
 Snapshot work;         // owned by the task
+volatile bool paused = false;
 
 void publish() {
   xSemaphoreTake(lock, portMAX_DELAY);
@@ -65,20 +65,13 @@ void fail(Link link, int status) {
 
 void fetch() {
   static Snapshot fresh;  // too large for the stack; only replaces work on success
-  HTTPClient http;
-  http.useHTTP10(true);  // no chunked encoding: the parser reads the raw stream
-  http.setConnectTimeout(HTTP_TIMEOUT_MS);
-  http.setTimeout(HTTP_TIMEOUT_MS);
-  if (!http.begin("http://" + cfg.receiver + TAR1090_PATH)) {
-    fail(Link::NoAnswer, 0);
-    return;
-  }
-  const int status = http.GET();
-  if (status != HTTP_CODE_OK) {
+  WiFiClient client;
+  const int status = http::get(client, cfg.receiver, cfg.path + "aircraft.json", HTTP_TIMEOUT_MS);
+  if (status != 200) {
     fail(Link::NoAnswer, status);
   } else {
     fresh = Snapshot{};
-    const int total = tar1090::parse(http.getStream(), collect, &fresh);
+    const int total = tar1090::parse(client, collect, &fresh);
     if (total < 0) {
       fail(total == tar1090::NO_MEMORY ? Link::NoMemory : Link::BadData, status);
     } else {
@@ -88,7 +81,7 @@ void fetch() {
       work = fresh;
     }
   }
-  http.end();
+  client.stop();
   Serial.printf("feed: status %d, %d listed, %d in range, heap %u largest %u\n", status, work.total, work.count,
                 ESP.getFreeHeap(), ESP.getMaxAllocHeap());
 }
@@ -99,6 +92,10 @@ void task(void*) {
   int attempt = 0;
   uint32_t attemptMs = 0, fetchMs = 0;
   for (;;) {
+    if (paused) {
+      vTaskDelay(pdMS_TO_TICKS(100));
+      continue;
+    }
     const uint32_t now = millis();
     if (WiFi.status() != WL_CONNECTED) {
       const uint32_t wait = RETRY_MS[min(attempt, 4) - (attempt > 0)];
@@ -116,9 +113,9 @@ void task(void*) {
         publish();
       }
     } else {
+      wasConnected = true;
       if (attempt) {  // just connected
         attempt = 0;
-        wasConnected = true;
         work.link = Link::Starting;
         publish();
         fetchMs = now - FETCH_INTERVAL_MS;
@@ -135,7 +132,10 @@ void task(void*) {
 
 }  // namespace
 
+void pause(bool value) { paused = value; }
+
 void begin(const config::Settings& settings) {
+  if (lock) return;
   cfg = settings;
   lock = xSemaphoreCreateMutex();
   xTaskCreatePinnedToCore(task, "feed", 8192, nullptr, 1, nullptr, 0);

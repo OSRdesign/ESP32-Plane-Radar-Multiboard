@@ -20,7 +20,7 @@ constexpr uint32_t ID_ST7789 = 0x858552;  // also matched on the low bytes 0x81B
 
 // Raw XPT2046 readings at screen x = 20 / 299 and y = 20 / 219 in rotation 1. Raw axes are swapped.
 struct TouchCal {
-  int rawYatX20, rawYatX299, rawXatY20, rawXatY219;
+  int16_t rawYatX20, rawYatX299, rawXatY20, rawXatY219;
 };
 constexpr TouchCal kCalIli = {3486, 382, 3521, 574};
 constexpr TouchCal kCalSt = {3667, 598, 3489, 530};
@@ -133,6 +133,7 @@ class LGFX : public lgfx::LGFX_Device {
 LGFX lcd;
 bool isSt7789 = false;
 int baseRotation = 3;
+TouchCal cal = kCalIli;
 }  // namespace
 
 namespace hal {
@@ -151,6 +152,7 @@ void begin() {
 #else
   baseRotation = isSt7789 ? 1 : 3;  // verified on hardware
 #endif
+  cal = isSt7789 ? kCalSt : kCalIli;
   lcd.configure(isSt7789);
   lcd.init();
   lcd.setRotation(baseRotation);
@@ -180,7 +182,7 @@ bool touchDown() {
 bool touchPoint(int& x, int& y) {
   lgfx::touch_point_t raw;
   if (lcd.getTouchRaw(&raw, 1) == 0) return false;
-  const TouchCal& c = isSt7789 ? kCalSt : kCalIli;
+  const TouchCal& c = cal;
   // Position in rotation 1, then turned to the current rotation.
   const int lx = constrain(CAL_X0 + (long)(c.rawYatX20 - raw.y) * (CAL_X1 - CAL_X0) / (c.rawYatX20 - c.rawYatX299),
                            0, LAND_W - 1);
@@ -193,6 +195,60 @@ bool touchPoint(int& x, int& y) {
     default: x = LAND_H - 1 - ly; y = lx; break;
   }
   return true;
+}
+void setBrightness(int percent) { lcd.setBrightness(constrain(percent, 10, 100) * 255 / 100); }
+bool canCalibrateTouch() { return true; }
+bool touchRaw(int& x, int& y) {
+  lgfx::touch_point_t raw;
+  if (lcd.getTouchRaw(&raw, 1) == 0) return false;
+  x = raw.x;
+  y = raw.y;
+  return true;
+}
+bool calibrateTouch(const int* sx, const int* sy, const int* rx, const int* ry, int n, int16_t out[4]) {
+  // Line fit of raw y against landscape x, and raw x against landscape y.
+  float mx = 0, my = 0, mrx = 0, mry = 0;
+  float lx[8], ly[8];
+  if (n < 2 || n > 8) return false;
+  for (int i = 0; i < n; ++i) {
+    switch ((lcd.getRotation() - 1) & 3) {
+      case 0: lx[i] = sx[i]; ly[i] = sy[i]; break;
+      case 1: lx[i] = LAND_W - 1 - sy[i]; ly[i] = sx[i]; break;
+      case 2: lx[i] = LAND_W - 1 - sx[i]; ly[i] = LAND_H - 1 - sy[i]; break;
+      default: lx[i] = sy[i]; ly[i] = LAND_H - 1 - sx[i]; break;
+    }
+    mx += lx[i] / n;
+    my += ly[i] / n;
+    mrx += static_cast<float>(rx[i]) / n;
+    mry += static_cast<float>(ry[i]) / n;
+  }
+  float xx = 0, xr = 0, yy = 0, yr = 0;
+  for (int i = 0; i < n; ++i) {
+    xx += (lx[i] - mx) * (lx[i] - mx);
+    xr += (lx[i] - mx) * (ry[i] - mry);
+    yy += (ly[i] - my) * (ly[i] - my);
+    yr += (ly[i] - my) * (rx[i] - mrx);
+  }
+  if (xx < 1 || yy < 1) return false;
+  const float sX = xr / xx, sY = yr / yy;  // raw units per pixel
+  if (fabsf(sX) < 5 || fabsf(sX) > 20 || fabsf(sY) < 8 || fabsf(sY) > 25) return false;
+  const TouchCal c = {static_cast<int16_t>(lroundf(mry + sX * (CAL_X0 - mx))),
+                      static_cast<int16_t>(lroundf(mry + sX * (CAL_X1 - mx))),
+                      static_cast<int16_t>(lroundf(mrx + sY * (CAL_Y0 - my))),
+                      static_cast<int16_t>(lroundf(mrx + sY * (CAL_Y1 - my)))};
+  cal = c;
+  getTouchCalibration(out);
+  return true;
+}
+void setTouchCalibration(const int16_t in[4]) {
+  if (in[0] == in[1] || in[2] == in[3]) return;
+  cal = {in[0], in[1], in[2], in[3]};
+}
+void getTouchCalibration(int16_t out[4]) {
+  out[0] = cal.rawYatX20;
+  out[1] = cal.rawYatX299;
+  out[2] = cal.rawXatY20;
+  out[3] = cal.rawXatY219;
 }
 void setOrientation(int n) {
   // Keep the mirror bit (4-7) of an overridden CYD_ROTATION; rotate the low two bits.

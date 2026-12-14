@@ -18,7 +18,14 @@ src/hal/board_core2.cpp — Core2 impl (M5Unified)
 src/hal/board_cyd.cpp — CYD impl (LovyanGFX ILI9341 + XPT2046)
 src/ui/screens.h — screen entry points
 src/ui/radar_screen.cpp — radar, status panel, range and hold gestures
-src/ui/menu_screen.cpp — menu (orientation, re-run setup) and message screen
+src/ui/nav.cpp — page navigation and shared page helpers
+src/ui/wifi_pages.cpp — network list, keyboard entry, joining, phone setup with QR code
+src/ui/receiver_pages.cpp — receiver search/entry and radar centre
+src/ui/settings_pages.cpp — settings grid, screen options, about/erase
+src/ui/calibrate_page.cpp — resistive touch calibration
+src/net/discover.h/.cpp — find a receiver on the LAN, read its position
+src/net/portal.h/.cpp — phone setup: access point, captive DNS, form
+src/net/http.h/.cpp — small plain-HTTP GET (no TLS)
 src/net/feed.h/.cpp — Wi-Fi retries and receiver polling task
 src/core/snapshot.h — data handed from the network task to the UI
 src/ui/lv_port.h/.cpp — LVGL display, tick, touch, rotation (v2)
@@ -28,4 +35,4 @@ src/net/tar1090_parse.h/.cpp — one-aircraft-at-a-time aircraft.json parser
 tools/hwcheck/ — on-device colour, touch and rotation test
 tools/lvcheck/ — on-device LVGL and memory test
 src/geo.h/.cpp — haversine, bearing
-src/config.h/.cpp — NVS settings + setup web portal
+src/config.h/.cpp — NVS settings and input parsing

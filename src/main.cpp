@@ -4,16 +4,16 @@
  * Inspired by MatixYo's ESP32-Plane-Radar:
  * https://github.com/MatixYo/ESP32-Plane-Radar
  *
- * First boot: join PlaneRadar-Setup and visit 192.168.4.1 to enter Wi-Fi
- * and radar-centre latitude/longitude. Tap the screen to cycle range.
- * The Menu button (or a five second hold) opens screen orientation and
- * re-run setup.
+ * First boot: the screen walks through Wi-Fi, receiver, location and orientation
+ * (or does it from a phone). Tap the radar to cycle range; the Menu button or a
+ * five second hold opens settings.
  */
 #include <Arduino.h>
 
 #include "config.h"
 #include "hal/hal.h"
 #include "net/feed.h"
+#include "net/portal.h"
 #include "ui/lv_port.h"
 #include "ui/screens.h"
 
@@ -26,20 +26,25 @@ void setup() {
   hal::begin();
   config::Settings s;
   const bool configured = config::load(s);
+  int16_t calibration[4];
+  if (config::loadCalibration(calibration)) hal::setTouchCalibration(calibration);
+  hal::setBrightness(s.brightness);
   ui::begin();
   ui::setOrientation(s.rotation);
-  if (!configured) {
-    ui::showMessage("PlaneRadar-Setup", "Join this Wi-Fi network,\nthen open 192.168.4.1");
-    config::startPortal();
+  if (configured) {
+    ui::go(ui::Page::Radar);
     return;
   }
-  ui::showRadar();
-  feed::begin(s);
+  // Resume first-time setup at the first thing still missing.
+  ui::setWizard(true);
+  if (s.ssid.isEmpty()) ui::go(ui::Page::WifiList);
+  else if (s.receiver.isEmpty()) ui::go(ui::Page::ReceiverFind);
+  else ui::go(ui::Page::Location);
 }
 
 void loop() {
   ui::loop();
-  if (config::portalActive()) config::handlePortal();
+  if (portal::active()) portal::handle();
   else if (feed::read(snapshot)) ui::updateRadar(snapshot);
   delay(5);
 }

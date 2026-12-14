@@ -12,6 +12,12 @@ void begin() {
 }
 void update() { M5.update(); }
 const char* panelName() { return "ILI9342C"; }
+void setBrightness(int percent) { M5.Display.setBrightness(constrain(percent, 10, 100) * 255 / 100); }
+bool canCalibrateTouch() { return false; }
+bool touchRaw(int&, int&) { return false; }
+bool calibrateTouch(const int*, const int*, const int*, const int*, int, int16_t*) { return false; }
+void setTouchCalibration(const int16_t*) {}
+void getTouchCalibration(int16_t* out) { out[0] = out[1] = out[2] = out[3] = 0; }
 lgfx::LGFX_Device& display() { return M5.Display; }
 int width() { return M5.Display.width(); }
 int height() { return M5.Display.height(); }

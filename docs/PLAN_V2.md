@@ -57,19 +57,26 @@ Code complete and building; **awaiting the check on hardware with live data**.
 - [x] Update `filemap.md`; `menu.*` and `radar.*` removed.
 - [x] Heap with live data (two-USB CYD, 94-96 aircraft listed, 25-26 within 100 km): ~168 KB free,
       largest block 110 KB after each fetch.
-- [ ] Visual and behaviour check on device (positions, headings, range, menu, lost Wi-Fi/receiver).
+- [x] Visual and behaviour check on device (two-USB CYD).
 - [ ] Watch flash size: the CYD app uses 81% of a 1.9 MB OTA slot. Disable unused LVGL widgets and
       the default theme's extras before Phase 4.
 
 ### 3. On-device setup
-- [ ] First-boot wizard: Wi-Fi scan, keyboard, receiver, location, screen. Resumable, with Back.
-- [ ] Receiver discovery: mDNS names, then a scan of the local /24 for
-      `/tar1090/data/aircraft.json`; manual address (host:port and path) as fallback.
-- [ ] Location from `/tar1090/data/receiver.json` when it publishes lat/lon (confirm on screen; it may
-      be rounded); keypad or phone otherwise.
-- [ ] Touch calibration screen for resistive panels.
-- [ ] Settings screen; settings schema versioned, existing NVS keys migrated.
-- [ ] Web portal stays: captive DNS, random AP password shown on screen with a join QR code.
+Done; all envs build, checked on the two-USB CYD.
+- [x] First-boot wizard: Wi-Fi scan, keyboard, receiver, location, screen. Resumes at the first
+      missing item after a restart.
+- [x] Receiver search: usual mDNS names, then the local /24 on ports 80 and 8080
+      (`/tar1090/data/`, `/data/`, `/skyaware/data/`); manual `host[:port][/.../data/]` otherwise.
+- [x] Location read from `receiver.json` when published (shown for confirmation); typed or by phone
+      otherwise.
+- [x] Touch calibration for resistive panels, undone after 15 s unless saved.
+- [x] Settings screen (Wi-Fi, receiver, location, screen with brightness, touch, about/erase).
+      Existing NVS keys are reused; no migration needed.
+- [x] Phone portal: captive DNS, random access-point password, join QR code.
+- [x] Flash: unused LVGL widgets disabled, HTTPClient replaced by `src/net/http`; CYD app at 75%.
+- [x] Check on the two-USB CYD (reported working).
+- [x] Build `core2`, `lvcheck_cyd`, `hwcheck_cyd`.
+- [ ] Check on Core2 and the one-USB CYD.
 
 ### 4. New features (in priority order)
 1. [ ] Aircraft icons rotated to track, short trails, colour by altitude.

@@ -174,14 +174,12 @@ void cycleRange() {
   refresh();
 }
 
-void openMenu(void*) { showMenu(); }
-
-// Tap anywhere: next range. Hold 5 s and release: menu.
+// Tap anywhere: next range. Hold 5 s and release: settings.
 void onScreenTouch(lv_event_t* e) {
   if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
     pressMs = millis();
   } else if (millis() - pressMs >= HOLD_MENU_MS) {
-    lv_async_call(openMenu, nullptr);
+    go(Page::Settings);
   } else {
     cycleRange();
   }
@@ -265,7 +263,7 @@ void showRadar() {
   w.overheadName = theme::label(w.overhead, 6, land ? 20 : 22, "---", &lv_font_montserrat_14, theme::AMBER);
   w.overheadInfo = theme::label(w.overhead, land ? 6 : 96, land ? 44 : 10, "", &lv_font_montserrat_12, theme::TEXT);
 
-  lv_event_cb_t menu = [](lv_event_t*) { lv_async_call(openMenu, nullptr); };
+  lv_event_cb_t menu = [](lv_event_t*) { go(Page::Settings); };
   if (land) theme::button(scr, 236, 196, 78, 38, LV_SYMBOL_LIST " Menu", menu);
   else theme::button(scr, W - 50, H - 50, 42, 46, LV_SYMBOL_LIST, menu);
 
