@@ -1,43 +1,69 @@
 #ifdef BOARD_CYD
 #include "hal.h"
 
-// ESP32-2432S028 ("CYD"). Display on HSPI (SPI2_HOST), touch on its own VSPI (SPI3_HOST).
-// Build flags: -DCYD_ST7789 swaps the panel driver; -DCYD_INVERT inverts colours (independent of the driver).
-
-// Landscape rotation (0-3 normal, 4-7 mirrored in LovyanGFX). Verified on hardware:
-// the ST7789 board is upright at 1, the ILI9341 board at 3. Override with -DCYD_ROTATION=n.
-#ifndef CYD_ROTATION
-#ifdef CYD_ST7789
-#define CYD_ROTATION 1
-#else
-#define CYD_ROTATION 3
-#endif
-#endif
-
-#ifndef CYD_TOUCH_OFFSET
-#define CYD_TOUCH_OFFSET 6  // XPT2046 axes are swapped+flipped vs the panel on the CYD (common LovyanGFX CYD value)
-#endif
+// ESP32-2432S028 ("CYD"). Display on HSPI (SPI2_HOST), touch on software SPI (leaves VSPI to the SD slot).
+// Two hardware versions share the pins; the panel is detected from its ID at boot:
+//   one USB port    ILI9341
+//   two USB ports   ST7789
+// Build flags: -DCYD_FORCE_ILI9341 / -DCYD_FORCE_ST7789 skip detection, -DCYD_INVERT inverts colours,
+// -DCYD_ROTATION=n overrides the landscape rotation (0-3 normal, 4-7 mirrored).
 
 namespace {
-#ifdef CYD_ST7789
-using CydPanel = lgfx::Panel_ST7789;
-#else
-using CydPanel = lgfx::Panel_ILI9341;
-#endif
 #ifdef CYD_INVERT
 constexpr bool kInvert = true;
 #else
 constexpr bool kInvert = false;
 #endif
 
+constexpr int PIN_SCLK = 14, PIN_MOSI = 13, PIN_MISO = 12, PIN_CS = 15, PIN_DC = 2;
+constexpr uint32_t ID_ST7789 = 0x858552;  // also matched on the low bytes 0x81B3 (two-USB boards)
+
+// Raw XPT2046 readings at screen x = 20 / 299 and y = 20 / 219 in rotation 1. Raw axes are swapped.
+struct TouchCal {
+  int rawYatX20, rawYatX299, rawXatY20, rawXatY219;
+};
+constexpr TouchCal kCalIli = {3486, 382, 3521, 574};
+constexpr TouchCal kCalSt = {3667, 598, 3489, 530};
+constexpr int CAL_X0 = 20, CAL_X1 = 299, CAL_Y0 = 20, CAL_Y1 = 219;
+constexpr int LAND_W = 320, LAND_H = 240;
+
+// Ask the screen chip for its ID (command 0x04) by hand, before the driver takes the pins.
+uint32_t readPanelId() {
+  for (int pin : {PIN_SCLK, PIN_MOSI, PIN_CS, PIN_DC}) pinMode(pin, OUTPUT);
+  pinMode(PIN_MISO, INPUT);
+  digitalWrite(PIN_SCLK, LOW);
+  digitalWrite(PIN_CS, LOW);
+  digitalWrite(PIN_DC, LOW);
+  auto tick = [](int level) {
+    digitalWrite(PIN_SCLK, level);
+    delayMicroseconds(2);
+  };
+  for (int i = 7; i >= 0; --i) {
+    digitalWrite(PIN_MOSI, (0x04 >> i) & 1);
+    tick(HIGH);
+    tick(LOW);
+  }
+  digitalWrite(PIN_DC, HIGH);
+  uint32_t id = 0;
+  for (int i = 0; i < 25; ++i) {  // one dummy bit, then three bytes
+    tick(HIGH);
+    if (i) id = (id << 1) | digitalRead(PIN_MISO);
+    tick(LOW);
+  }
+  digitalWrite(PIN_CS, HIGH);
+  return id;
+}
+
 class LGFX : public lgfx::LGFX_Device {
-  CydPanel _panel;
+  lgfx::Panel_ILI9341 _ili;
+  lgfx::Panel_ST7789 _st;
   lgfx::Bus_SPI _bus;
   lgfx::Light_PWM _light;
   lgfx::Touch_XPT2046 _touch;
 
  public:
-  LGFX() {
+  void configure(bool st7789) {
+    lgfx::Panel_LCD& panel = st7789 ? static_cast<lgfx::Panel_LCD&>(_st) : static_cast<lgfx::Panel_LCD&>(_ili);
     {
       auto cfg = _bus.config();
       cfg.spi_host = SPI2_HOST;
@@ -47,16 +73,16 @@ class LGFX : public lgfx::LGFX_Device {
       cfg.spi_3wire = false;
       cfg.use_lock = true;
       cfg.dma_channel = SPI_DMA_CH_AUTO;
-      cfg.pin_sclk = 14;
-      cfg.pin_mosi = 13;
-      cfg.pin_miso = 12;
-      cfg.pin_dc = 2;
+      cfg.pin_sclk = PIN_SCLK;
+      cfg.pin_mosi = PIN_MOSI;
+      cfg.pin_miso = PIN_MISO;
+      cfg.pin_dc = PIN_DC;
       _bus.config(cfg);
-      _panel.setBus(&_bus);
+      panel.setBus(&_bus);
     }
     {
-      auto cfg = _panel.config();
-      cfg.pin_cs = 15;
+      auto cfg = panel.config();
+      cfg.pin_cs = PIN_CS;
       cfg.pin_rst = -1;
       cfg.pin_busy = -1;
       cfg.panel_width = 240;
@@ -66,10 +92,10 @@ class LGFX : public lgfx::LGFX_Device {
       cfg.offset_rotation = 0;
       cfg.readable = true;
       cfg.invert = kInvert;
-      cfg.rgb_order = false;
+      cfg.rgb_order = st7789;  // after the reset in begin(), this panel has red and blue swapped
       cfg.dlen_16bit = false;
       cfg.bus_shared = false;
-      _panel.config(cfg);
+      panel.config(cfg);
     }
     {
       auto cfg = _light.config();
@@ -78,67 +104,100 @@ class LGFX : public lgfx::LGFX_Device {
       cfg.freq = 44100;
       cfg.pwm_channel = 7;
       _light.config(cfg);
-      _panel.setLight(&_light);
+      panel.setLight(&_light);
     }
     {
       auto cfg = _touch.config();
-      cfg.x_min = 300;
-      cfg.x_max = 3900;
-      cfg.y_min = 200;
-      cfg.y_max = 3700;
       cfg.pin_int = 36;
       cfg.bus_shared = false;
-      // Touch follows the display rotation (LovyanGFX convertRawXY). Override with -DCYD_TOUCH_OFFSET=n
-      // if taps land mirrored/rotated on a board variant.
-      cfg.offset_rotation = CYD_TOUCH_OFFSET;
-      cfg.spi_host = SPI3_HOST;
+      cfg.spi_host = -1;  // software SPI
       cfg.freq = 1000000;
       cfg.pin_sclk = 25;
       cfg.pin_mosi = 32;
       cfg.pin_miso = 39;
       cfg.pin_cs = 33;
       _touch.config(cfg);
-      _panel.setTouch(&_touch);
+      panel.setTouch(&_touch);
     }
-    setPanel(&_panel);
+    setPanel(&panel);
+  }
+
+  void command(uint8_t c, int data = -1) {
+    startWrite();
+    writeCommand(c);
+    if (data >= 0) writeData(data);
+    endWrite();
   }
 };
+
 LGFX lcd;
+bool isSt7789 = false;
+int baseRotation = 3;
 }  // namespace
 
 namespace hal {
 void begin() {
+#if defined(CYD_FORCE_ST7789)
+  isSt7789 = true;
+#elif defined(CYD_FORCE_ILI9341)
+  isSt7789 = false;
+#else
+  const uint32_t id = readPanelId();
+  isSt7789 = (id & 0xFFFF) == 0x81B3 || id == ID_ST7789;
+  Serial.printf("CYD panel ID 0x%06X -> %s\n", static_cast<unsigned>(id), isSt7789 ? "ST7789" : "ILI9341");
+#endif
+#ifdef CYD_ROTATION
+  baseRotation = CYD_ROTATION;
+#else
+  baseRotation = isSt7789 ? 1 : 3;  // verified on hardware
+#endif
+  lcd.configure(isSt7789);
   lcd.init();
-  lcd.setRotation(CYD_ROTATION);  // board default; main applies the saved orientation
+  lcd.setRotation(baseRotation);
+  if (isSt7789) {
+    // The usual ST7789 start-up settings draw stripes on this panel: go back to the chip's own.
+    lcd.command(0x01);  // reset
+    delay(150);
+    lcd.command(0x11);  // wake
+    delay(150);
+    lcd.command(0x3A, 0x55);  // 16-bit colour
+    if (kInvert) lcd.command(0x21);
+    lcd.setRotation(baseRotation);
+    lcd.command(0x29);  // display on
+  }
   lcd.setBrightness(255);
 }
 void update() {}
+const char* panelName() { return isSt7789 ? "ST7789" : "ILI9341"; }
 lgfx::LGFX_Device& display() { return lcd; }
 int width() { return lcd.width(); }
 int height() { return lcd.height(); }
 int batteryPercent() { return -1; }
 bool touchDown() {
-  int32_t x, y;
-  return lcd.getTouch(&x, &y) > 0;
+  lgfx::touch_point_t raw;
+  return lcd.getTouchRaw(&raw, 1) > 0;
 }
 bool touchPoint(int& x, int& y) {
-  int32_t tx, ty;
-  if (lcd.getTouch(&tx, &ty) == 0) return false;
-  // LovyanGFX's offset_rotation 6 (swap + mirror) is right in the landscape rotations but leaves
-  // the touch 180 deg off in the portrait ones (derived from Panel_Device::convertRawXY and
-  // confirmed on hardware), so flip both axes when the display is taller than wide.
-  if (lcd.width() < lcd.height()) {
-    tx = lcd.width() - 1 - tx;
-    ty = lcd.height() - 1 - ty;
+  lgfx::touch_point_t raw;
+  if (lcd.getTouchRaw(&raw, 1) == 0) return false;
+  const TouchCal& c = isSt7789 ? kCalSt : kCalIli;
+  // Position in rotation 1, then turned to the current rotation.
+  const int lx = constrain(CAL_X0 + (long)(c.rawYatX20 - raw.y) * (CAL_X1 - CAL_X0) / (c.rawYatX20 - c.rawYatX299),
+                           0, LAND_W - 1);
+  const int ly = constrain(CAL_Y0 + (long)(c.rawXatY20 - raw.x) * (CAL_Y1 - CAL_Y0) / (c.rawXatY20 - c.rawXatY219),
+                           0, LAND_H - 1);
+  switch ((lcd.getRotation() - 1) & 3) {
+    case 0: x = lx; y = ly; break;
+    case 1: x = ly; y = LAND_W - 1 - lx; break;
+    case 2: x = LAND_W - 1 - lx; y = LAND_H - 1 - ly; break;
+    default: x = LAND_H - 1 - ly; y = lx; break;
   }
-  x = tx;
-  y = ty;
   return true;
 }
 void setOrientation(int n) {
   // Keep the mirror bit (4-7) of an overridden CYD_ROTATION; rotate the low two bits.
-  lcd.setRotation((CYD_ROTATION & 4) | (((CYD_ROTATION & 3) + (n & 3)) & 3));
+  lcd.setRotation((baseRotation & 4) | (((baseRotation & 3) + (n & 3)) & 3));
 }
-int defaultRotation() { return CYD_ROTATION; }
+int defaultRotation() { return baseRotation; }
 }  // namespace hal
 #endif

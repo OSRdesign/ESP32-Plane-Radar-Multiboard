@@ -23,9 +23,9 @@ define any Core2 pins itself.
 
 | Item | Value |
 |---|---|
-| PlatformIO env | `cyd` (board `esp32dev`, flag `-DBOARD_CYD`); variants `cyd_invert`, `cyd_st7789` |
+| PlatformIO env | `cyd` (board `esp32dev`, flag `-DBOARD_CYD`); variant `cyd_invert` |
 | MCU | ESP32-WROOM-32 (no PSRAM) |
-| Display | 2.8" 320x240 ILI9341 over SPI |
+| Display | 2.8" 320x240 over SPI: ILI9341 (one USB port) or ST7789 (two USB ports), detected at boot |
 | Touch | XPT2046 resistive, on its own SPI bus |
 | Battery | None; the battery line is hidden |
 | Libraries | LovyanGFX |
@@ -53,20 +53,26 @@ define any Core2 pins itself.
 | CS | 33 |
 | IRQ | 36 |
 
-The menu needs touch coordinates (`hal::touchPoint`). LovyanGFX rotates them together with the
-display rotation, using the `x_min/x_max/y_min/y_max` calibration in `board_cyd.cpp`. If taps land
-mirrored or rotated on a variant, set `-DCYD_TOUCH_OFFSET=n` (touch `offset_rotation`, 0-7) in the env.
-Touch and the menu are verified in all four orientations on all supported boards: Core2, and both CYD variants (ILI9341 `cyd`, ST7789 `cyd_st7789`).
+The touch chip is driven by software SPI, which leaves VSPI free for the SD slot. `board_cyd.cpp` maps
+the raw readings with a separate calibration for each hardware version.
 
-### Known CYD variants
+### Hardware versions
 
-The "CYD" name covers several slightly different boards sold under the same part number.
+The firmware reads the panel ID at boot and prints it on serial, so both versions use the `cyd` env.
 
-| Variant | Symptom with `cyd` | What to use |
+| Version | Panel | Status |
 |---|---|---|
-| ILI9341 panel with inverted colours | Colours inverted (black shows white) | env `cyd_invert` (flag `-DCYD_INVERT`) |
-| ST7789 panel clone | Mirrored/rotated, blank or garbled image with the default env | env `cyd_st7789` (flag `-DCYD_ST7789`; combine with `-DCYD_INVERT` if colours are inverted). Verified on a 2-USB-port CYD |
-| Backlight on GPIO27 | Screen stays dark even though the board runs (serial log OK) | No env yet: change `cfg.pin_bl = 21;` to `27` in `src/hal/board_cyd.cpp` and rebuild |
+| Two USB ports | ST7789 (ID `0x8181B3`) | Colours, touch and all four orientations verified |
+| One USB port | ILI9341 | Not yet re-tested since auto-detection was added |
+
+| Problem | What to do |
+|---|---|
+| Wrong panel detected | Add `-DCYD_FORCE_ILI9341` or `-DCYD_FORCE_ST7789` to the env's `build_flags` |
+| Colours inverted (black shows white) | env `cyd_invert` (flag `-DCYD_INVERT`) |
+| Image upside down or mirrored | `-DCYD_ROTATION=n` (0-7) |
+| Screen stays dark, serial log OK | Backlight may be on GPIO27: change `cfg.pin_bl` in `src/hal/board_cyd.cpp` |
+
+Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
 
 ## Adding a new board
 

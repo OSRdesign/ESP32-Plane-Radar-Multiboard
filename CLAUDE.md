@@ -3,7 +3,7 @@
 ESP32 touchscreen ADS-B radar: polls a local tar1090 `aircraft.json`, plots planes around a configured lat/lon. Multi-board via PlatformIO envs (M5Stack Core2, Cheap Yellow Display ESP32-2432S028 / "2435S028").
 
 - Stack: Arduino + PlatformIO, ArduinoJson 7, LovyanGFX (CYD) / M5Unified+M5GFX (Core2).
-- Build: `pio run -e cyd` / `pio run -e core2`. Flash: `pio run -e <env> -t upload`. Lint-ish check: both envs must compile warning-free.
+- Build: `pio run -e cyd` / `pio run -e core2`. v2 work (LVGL) follows `docs/PLAN_V2.md`. Flash: `pio run -e <env> -t upload`. Lint-ish check: both envs must compile warning-free.
 - Docs: `docs/SPEC.md` (design), `docs/PLAN.md` (tasks/status), `filemap.md` (where things live).
 
 ## Conventions

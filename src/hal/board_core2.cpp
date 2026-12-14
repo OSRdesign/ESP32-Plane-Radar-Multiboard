@@ -11,6 +11,7 @@ void begin() {
   M5.Display.setRotation(kDefaultRotation);  // landscape 320x240
 }
 void update() { M5.update(); }
+const char* panelName() { return "ILI9342C"; }
 lgfx::LGFX_Device& display() { return M5.Display; }
 int width() { return M5.Display.width(); }
 int height() { return M5.Display.height(); }

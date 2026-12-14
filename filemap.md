@@ -3,18 +3,29 @@ CLAUDE.md — agent instructions (short)
 filemap.md — this index
 README.md — user-facing docs (features, supported boards, wiring/flash, setup, credits)
 LICENSE — MIT
-platformio.ini — envs: core2, cyd; lib deps pinned
+platformio.ini — envs: core2, cyd, cyd_invert, hwcheck_*, lvcheck_*; lib deps pinned
+include/lv_conf.h — LVGL settings
 docs/SPEC.md — design/architecture spec
 docs/PLAN.md — task list and status
+docs/PLAN_V2.md — v2 plan (LVGL redesign, on-device setup, new features)
 docs/BOARDS.md — per-board notes and how to add a new board
 docs/images/ — README mockups (radar/menu, landscape/portrait, overview.png); generated
-tools/render_mockups.py — renders docs/images/ mockups (Pillow; mirrors radar.cpp/menu.cpp drawing)
+tools/render_mockups.py — renders docs/images/ mockups (Pillow; still shows the v1 UI, to replace in Phase 5)
 legacy/core2_original.cpp — original single-file Core2 sketch (reference only)
-src/main.cpp — setup/loop, app state, touch gestures
+src/main.cpp — setup/loop: portal or radar
 src/hal/hal.h — board-abstraction interface
 src/hal/board_core2.cpp — Core2 impl (M5Unified)
 src/hal/board_cyd.cpp — CYD impl (LovyanGFX ILI9341 + XPT2046)
-src/menu.h/.cpp — on-screen menu (orientation, re-run setup)
+src/ui/screens.h — screen entry points
+src/ui/radar_screen.cpp — radar, status panel, range and hold gestures
+src/ui/menu_screen.cpp — menu (orientation, re-run setup) and message screen
+src/net/feed.h/.cpp — Wi-Fi retries and receiver polling task
+src/core/snapshot.h — data handed from the network task to the UI
+src/ui/lv_port.h/.cpp — LVGL display, tick, touch, rotation (v2)
+src/ui/theme.h/.cpp — v2 colours and widget styles
+src/core/aircraft.h — fixed-size aircraft record
+src/net/tar1090_parse.h/.cpp — one-aircraft-at-a-time aircraft.json parser
+tools/hwcheck/ — on-device colour, touch and rotation test
+tools/lvcheck/ — on-device LVGL and memory test
 src/geo.h/.cpp — haversine, bearing
 src/config.h/.cpp — NVS settings + setup web portal
-src/radar.h/.cpp — tar1090 fetch + drawing

@@ -1,0 +1,100 @@
+# Plane Radar v2 — development plan
+
+Goal: LVGL interface, feature parity, fixes, new features and full on-device setup, on Core2 and both
+CYD 2.8" boards (one USB / ILI9341, two USB / ST7789).
+
+UI mockups (canvas): https://claude.ai/artifact/UFTi6P5Tom2WWoJAWPQer8
+
+Status: [ ] todo, [x] done
+
+## Decisions
+
+| Topic | Decision | Reason |
+|---|---|---|
+| UI library | LVGL 9.x, exact version pinned in Phase 1 | New code base, current API. Plant a Seed uses 8.3; 8.3 is the fallback if the Phase 1 RAM gate fails. |
+| Display driver | Keep LovyanGFX (CYD) and M5GFX (Core2); LVGL flushes through `lgfx::LGFX_Device` | HAL stays; board files barely change. |
+| CYD envs | One `cyd` env that detects the panel at boot; `-DCYD_FORCE_*` overrides | Method proven in plant-a-seed `firmware-cyd/src/board.h`. |
+| Threads | Network on a FreeRTOS task, LVGL on the main loop, data passed as a fixed-size snapshot | Fetch no longer freezes touch or animation. |
+| Data model | Fixed array of N aircraft (start N=48, nearest kept), no `String` in the loop | Predictable RAM, no fragmentation. |
+| Core2 | Same UI; extras that need PSRAM (HTTPS lookups, map) are Core2-only | CYD has no PSRAM. |
+
+## Layout of the code
+```
+src/hal/          hal.h + board files (+ backlight, LED, light sensor, beeper; optional per board)
+src/app/          state machine, settings (NVS), alerts
+src/net/          wifi manager, tar1090 client, receiver discovery, web portal, OTA
+src/ui/           theme, lv port, screens/ (radar, detail, list, settings, setup/*)
+src/core/         geo, aircraft model, units (no Arduino dependency, unit-testable)
+```
+Screens size themselves from `hal::width()/height()`; all four orientations stay supported.
+
+## Phases
+Each phase ends with every env building warning-free and a check on real hardware.
+
+### 0. Hardware check
+- [x] Port panel detection (read ID 0x04), ST7789 start-up sequence and per-panel touch calibration.
+- [x] Test sketch (`tools/hwcheck`): passed on the two-USB CYD (ID 0x8181B3), all 4 rotations.
+- [ ] Same test on the one-USB CYD and the Core2.
+- [x] Pin the `espressif32` platform version (pioarduino 55.03.39).
+
+### 1. LVGL base
+- [x] LVGL 9.5.0 port (`src/ui`): one 24-line partial buffer, tick, touch input, rotation.
+- [x] Theme: colours, Montserrat sizes, button and card styles.
+- [x] Partition table with two OTA slots (CYD `min_spiffs.csv`, Core2 `default_16MB.csv`).
+- [x] **Gate passed** (`tools/lvcheck`, two-USB CYD): 156 KB free, largest block 110 KB, 200 aircraft
+      parsed one at a time in ~315 ms. Measured with the radio up but not joined to a network and no
+      HTTP connection; re-measure with live data in Phase 2.
+
+### 2. Parity and fixes
+Code complete and building; **awaiting the check on hardware with live data**.
+- [x] Radar screen (landscape and portrait), 4 ranges, tap to cycle, online state, total count,
+      overhead callsign (<2 km), battery, orientation, re-run setup with confirmation, web portal.
+      Planes point along their track; a Menu button joins the 5 s hold.
+- [x] Fix: Wi-Fi retries with back-off; a saved network never drops into the portal.
+- [x] Fix: filtered one-aircraft-at-a-time parse; HTTP, memory and data errors reported separately.
+- [x] Fix: only changed areas are redrawn.
+- [x] Fix: fetch on its own task; positions older than 30 s ignored (`seen_pos`).
+- [x] Update `filemap.md`; `menu.*` and `radar.*` removed.
+- [x] Heap with live data (two-USB CYD, 94-96 aircraft listed, 25-26 within 100 km): ~168 KB free,
+      largest block 110 KB after each fetch.
+- [ ] Visual and behaviour check on device (positions, headings, range, menu, lost Wi-Fi/receiver).
+- [ ] Watch flash size: the CYD app uses 81% of a 1.9 MB OTA slot. Disable unused LVGL widgets and
+      the default theme's extras before Phase 4.
+
+### 3. On-device setup
+- [ ] First-boot wizard: Wi-Fi scan, keyboard, receiver, location, screen. Resumable, with Back.
+- [ ] Receiver discovery: mDNS names, then a scan of the local /24 for
+      `/tar1090/data/aircraft.json`; manual address (host:port and path) as fallback.
+- [ ] Location from `/tar1090/data/receiver.json` when it publishes lat/lon (confirm on screen; it may
+      be rounded); keypad or phone otherwise.
+- [ ] Touch calibration screen for resistive panels.
+- [ ] Settings screen; settings schema versioned, existing NVS keys migrated.
+- [ ] Web portal stays: captive DNS, random AP password shown on screen with a join QR code.
+
+### 4. New features (in priority order)
+1. [ ] Aircraft icons rotated to track, short trails, colour by altitude.
+2. [ ] Tap an aircraft: detail card (altitude, speed, heading, climb, distance, squawk; type and
+       registration when the receiver supplies them).
+3. [ ] Nearest-aircraft list, sortable.
+4. [ ] Units: metric, aviation (ft, kt, NM), imperial.
+5. [ ] Alerts: overhead, squawk 7500/7600/7700, watchlist; screen banner, CYD RGB LED, sound.
+6. [ ] Night dimming from the light sensor (CYD) or clock; screen sleep.
+7. [ ] Themes: modern dark, classic green scope, high contrast; optional sweep animation.
+8. [ ] Idle screen with clock and daily statistics when the sky is empty.
+
+### 5. Release
+- [ ] OTA from the settings screen or LAN web page.
+- [ ] Browser web flasher and prebuilt binaries in GitHub releases.
+- [ ] README, BOARDS.md, new screenshots; unit tests for `src/core`.
+
+## Later, not scheduled
+Airline and route lookup, aircraft photos, map or runway overlay (Core2 first), OpenSky fallback,
+MQTT / Home Assistant events.
+
+## Risks
+| Risk | Mitigation |
+|---|---|
+| CYD RAM | Phase 1 gate; smaller buffers, lower N, or LVGL 8.3. |
+| More than two CYD panel variants | Force-panel build flags; the ID is shown in About and on serial. |
+| Subnet scan slow or blocked by the router | mDNS first, progress and cancel, manual entry. |
+| SD card later needs VSPI | Move touch to software SPI as plant-a-seed does. |
