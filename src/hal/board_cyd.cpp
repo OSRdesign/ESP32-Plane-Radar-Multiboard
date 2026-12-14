@@ -16,6 +16,8 @@ constexpr bool kInvert = false;
 #endif
 
 constexpr int PIN_SCLK = 14, PIN_MOSI = 13, PIN_MISO = 12, PIN_CS = 15, PIN_DC = 2;
+constexpr int PIN_LED_R = 4, PIN_LED_G = 16, PIN_LED_B = 17;  // active low
+constexpr int PIN_SPEAKER = 26;
 constexpr uint32_t ID_ST7789 = 0x858552;  // also matched on the low bytes 0x81B3 (two-USB boards)
 
 // Raw XPT2046 readings at screen x = 20 / 299 and y = 20 / 219 in rotation 1. Raw axes are swapped.
@@ -138,6 +140,10 @@ TouchCal cal = kCalIli;
 
 namespace hal {
 void begin() {
+  for (int pin : {PIN_LED_R, PIN_LED_G, PIN_LED_B}) {
+    pinMode(pin, OUTPUT);
+    digitalWrite(pin, HIGH);
+  }
 #if defined(CYD_FORCE_ST7789)
   isSt7789 = true;
 #elif defined(CYD_FORCE_ILI9341)
@@ -197,6 +203,12 @@ bool touchPoint(int& x, int& y) {
   return true;
 }
 void setBrightness(int percent) { lcd.setBrightness(constrain(percent, 10, 100) * 255 / 100); }
+void setLed(bool red, bool green, bool blue) {
+  digitalWrite(PIN_LED_R, !red);
+  digitalWrite(PIN_LED_G, !green);
+  digitalWrite(PIN_LED_B, !blue);
+}
+void beep(int frequency, int ms) { tone(PIN_SPEAKER, frequency, ms); }
 bool canCalibrateTouch() { return true; }
 bool touchRaw(int& x, int& y) {
   lgfx::touch_point_t raw;

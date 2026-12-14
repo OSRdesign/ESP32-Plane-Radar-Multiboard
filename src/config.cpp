@@ -28,6 +28,8 @@ bool load(Settings& out) {
   out.lon = out.hasLocation ? prefs.getDouble("lon") : 0.0;
   out.rotation = prefs.isKey("rot") ? prefs.getUChar("rot") & 3 : 0;
   out.brightness = prefs.isKey("bright") ? constrain(prefs.getUChar("bright"), 10, 100) : 100;
+  out.units = static_cast<Units>(prefs.isKey("units") ? prefs.getUChar("units") % 3 : 0);
+  out.alerts = prefs.isKey("alerts") ? prefs.getUChar("alerts") : ALERT_DEFAULTS;
   prefs.end();
   return !out.ssid.isEmpty() && !out.receiver.isEmpty() && out.hasLocation;
 }
@@ -62,6 +64,31 @@ void saveRotation(int n) {
 void saveBrightness(int percent) {
   prefs.begin(NVS_NAMESPACE, false);
   prefs.putUChar("bright", static_cast<uint8_t>(constrain(percent, 10, 100)));
+  prefs.end();
+}
+
+void saveUnits(Units units) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putUChar("units", static_cast<uint8_t>(units));
+  prefs.end();
+}
+
+void saveAlerts(uint8_t bits) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putUChar("alerts", bits);
+  prefs.end();
+}
+
+String loadWatchlist() {
+  prefs.begin(NVS_NAMESPACE, false);
+  const String joined = text("watch");
+  prefs.end();
+  return joined;
+}
+
+void saveWatchlist(const String& joined) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putString("watch", joined);
   prefs.end();
 }
 

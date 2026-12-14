@@ -13,7 +13,8 @@ namespace {
 
 constexpr int R = 112;
 constexpr uint32_t HOLD_MENU_MS = 5000;
-constexpr float RANGES[] = {10, 25, 50, 100};
+// In the chosen distance unit; all stay within MAX_RANGE_KM.
+constexpr int RANGES[3][4] = {{10, 25, 50, 100}, {5, 10, 25, 50}, {5, 15, 30, 60}};
 constexpr int TAP_RADIUS = 18;  // how close a tap must be to pick an aircraft
 
 Snapshot store;
@@ -38,13 +39,16 @@ struct Widgets {
   lv_obj_t* bannerText;
 } w;
 
+int rangeValue() { return RANGES[static_cast<int>(currentUnits)][rangeIndex]; }
+float rangeKm() { return rangeValue() * kmPerDistanceUnit(); }
+
 struct ScreenPoint {
   float x, y;
 };
 
 // Position in the scope from km east/north of the centre; false when out of range.
 bool toScope(float cx, float cy, float eastKm, float northKm, ScreenPoint& out) {
-  const float range = RANGES[rangeIndex];
+  const float range = rangeKm();
   if (eastKm * eastKm + northKm * northKm > range * range) return false;
   const float scale = (R - 4) / range;
   out = {cx + eastKm * scale, cy - northKm * scale};
@@ -155,7 +159,7 @@ void drawPlanes(lv_event_t* e) {
 
 const char* rangeText() {
   static char text[8];
-  snprintf(text, sizeof(text), "%d km", static_cast<int>(RANGES[rangeIndex]));
+  snprintf(text, sizeof(text), "%d %s", rangeValue(), distanceUnit());
   return text;
 }
 
@@ -184,11 +188,12 @@ void refreshCard() {
     return;
   }
   char distance[16], altitude[16];
-  formatKm(distance, sizeof(distance), shown->distanceKm);
+  formatDistance(distance, sizeof(distance), shown->distanceKm);
   formatAltitude(altitude, sizeof(altitude), shown->altitudeFt);
   if (land && p) {
-    lv_label_set_text_fmt(w.cardInfo, "%s\n%d km/h\n%s %s", altitude, static_cast<int>(shown->speedKt * 1.852f),
-                          distance, compassPoint(shown->bearingDeg));
+    char speed[16];
+    formatSpeed(speed, sizeof(speed), shown->speedKt);
+    lv_label_set_text_fmt(w.cardInfo, "%s\n%s\n%s %s", altitude, speed, distance, compassPoint(shown->bearingDeg));
   } else {
     lv_label_set_text_fmt(w.cardInfo, "%s\n%s", altitude, distance);
   }
@@ -329,7 +334,10 @@ const Plane* findPlane(const char* hex) {
   return nullptr;
 }
 
-void dataChanged() { refresh(); }
+void dataChanged() {
+  refresh();
+  checkAlerts();
+}
 
 void showRadar() {
   lv_obj_t* old = lv_screen_active();

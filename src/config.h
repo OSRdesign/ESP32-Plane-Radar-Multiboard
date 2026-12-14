@@ -1,6 +1,8 @@
 #pragma once
 #include <Arduino.h>
 
+#include "core/units.h"
+
 // Settings in NVS (namespace "planeradar"). The v1 keys are unchanged, so an upgraded
 // board keeps its configuration; newer keys fall back to defaults.
 namespace config {
@@ -17,6 +19,8 @@ struct Settings {
   bool hasLocation = false;
   uint8_t rotation = 0;      // user orientation 0..3 (see hal::setOrientation)
   uint8_t brightness = 100;  // percent, 10..100
+  Units units = Units::Metric;
+  uint8_t alerts = ALERT_DEFAULTS;
 };
 
 // Returns true when Wi-Fi, receiver and location are all present.
@@ -27,6 +31,12 @@ void saveReceiver(const String& hostPort, const String& path);
 void saveLocation(double lat, double lon);
 void saveRotation(int n);
 void saveBrightness(int percent);
+void saveUnits(Units units);
+void saveAlerts(uint8_t bits);
+
+// Watched ICAO addresses, comma separated.
+String loadWatchlist();
+void saveWatchlist(const String& joined);
 
 // Touch calibration for resistive panels (four values, board specific).
 bool loadCalibration(int16_t out[4]);

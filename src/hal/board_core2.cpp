@@ -13,6 +13,8 @@ void begin() {
 void update() { M5.update(); }
 const char* panelName() { return "ILI9342C"; }
 void setBrightness(int percent) { M5.Display.setBrightness(constrain(percent, 10, 100) * 255 / 100); }
+void setLed(bool, bool, bool) {}
+void beep(int frequency, int ms) { M5.Speaker.tone(frequency, ms); }
 bool canCalibrateTouch() { return false; }
 bool touchRaw(int&, int&) { return false; }
 bool calibrateTouch(const int*, const int*, const int*, const int*, int, int16_t*) { return false; }

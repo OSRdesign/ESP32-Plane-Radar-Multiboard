@@ -23,6 +23,8 @@ enum class Page : uint8_t {
   LocationType,
   Detail,
   List,
+  Units,
+  Alerts,
 };
 
 // Opens a page after the current event has been handled.
@@ -40,7 +42,15 @@ void dataChanged();                        // call after data() was updated
 // Opens the details of one aircraft; Back returns to from.
 void showDetails(const char* hex, Page from);
 
+// Alerts: pop-up over any page, status light and sound.
+void setAlertOptions(uint8_t bits);
+void checkAlerts();  // after new data
+void dismissAlert();
+void testAlert();
+
 // Page builders, used by go().
+void showUnits();
+void showAlerts();
 void showRadar();
 void showSettings();
 void showAbout();

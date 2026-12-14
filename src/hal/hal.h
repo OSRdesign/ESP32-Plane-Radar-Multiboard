@@ -23,6 +23,8 @@ void setOrientation(int n);
 int defaultRotation();
 const char* panelName();  // display controller, for diagnostics
 void setBrightness(int percent);
+void setLed(bool red, bool green, bool blue);  // status light; ignored without one
+void beep(int frequency, int ms);              // needs a speaker; returns at once
 
 // Calibration of resistive touch panels; capacitive boards return false.
 bool canCalibrateTouch();

@@ -59,9 +59,11 @@ void showSettings() {
                         {LV_SYMBOL_DOWNLOAD "\nReceiver", Page::ReceiverFind},
                         {LV_SYMBOL_GPS "\nLocation", Page::Location},
                         {LV_SYMBOL_IMAGE "\nScreen", Page::Display},
+                        {LV_SYMBOL_SHUFFLE "\nUnits", Page::Units},
+                        {LV_SYMBOL_BELL "\nAlerts", Page::Alerts},
                         {LV_SYMBOL_EDIT "\nTouch", Page::Calibrate},
                         {LV_SYMBOL_LIST "\nAbout", Page::About}};
-  const int columns = W > H ? 3 : 2, rows = (6 + columns - 1) / columns;
+  const int columns = W > H ? 4 : 2, rows = (8 + columns - 1) / columns;
   const int bw = (W - 8 * (columns + 1)) / columns, bh = (H - 40 - 8 * rows) / rows;
   int cell = 0;
   for (const Item& item : items) {

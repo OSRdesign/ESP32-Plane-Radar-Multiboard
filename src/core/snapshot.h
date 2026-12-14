@@ -1,5 +1,6 @@
 #pragma once
 #include <stdint.h>
+#include <string.h>
 
 constexpr int MAX_PLANES = 48;          // nearest ones are kept
 constexpr float MAX_RANGE_KM = 100.0f;  // largest radar range
@@ -26,6 +27,10 @@ struct Plane {
   uint8_t trailCount;
   TrailPoint trail[TRAIL_POINTS];  // newest first
 };
+
+inline bool isEmergency(const char* squawk) {
+  return !strcmp(squawk, "7500") || !strcmp(squawk, "7600") || !strcmp(squawk, "7700");
+}
 
 enum class Link : uint8_t {
   Connecting,  // joining Wi-Fi for the first time

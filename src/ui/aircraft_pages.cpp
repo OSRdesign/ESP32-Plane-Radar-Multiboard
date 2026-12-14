@@ -2,6 +2,7 @@
 #include <lvgl.h>
 #include <string.h>
 
+#include "../core/watchlist.h"
 #include "../hal/hal.h"
 #include "format.h"
 #include "screens.h"
@@ -20,6 +21,7 @@ Page cameFrom = Page::Radar;
 lv_obj_t* title = nullptr;
 lv_obj_t* subtitle = nullptr;
 lv_obj_t* footer = nullptr;
+lv_obj_t* watch = nullptr;
 lv_obj_t* values[FIELDS];
 
 void leaveDetails(lv_event_t*) { go(cameFrom); }
@@ -39,21 +41,32 @@ void refreshDetails(lv_timer_t*) {
   char text[24];
   formatAltitude(text, sizeof(text), p->altitudeFt);
   lv_label_set_text(values[ALTITUDE], text);
-  lv_label_set_text_fmt(values[SPEED], "%d km/h", static_cast<int>(lroundf(p->speedKt * 1.852f)));
+  formatSpeed(text, sizeof(text), p->speedKt);
+  lv_label_set_text(values[SPEED], text);
   lv_label_set_text_fmt(values[HEADING], "%d°", static_cast<int>(lroundf(p->trackDeg)) % 360);
-  formatKm(text, sizeof(text), p->distanceKm);
+  formatDistance(text, sizeof(text), p->distanceKm);
   lv_label_set_text(values[DISTANCE], text);
   lv_label_set_text_fmt(values[BEARING], "%d° %s", static_cast<int>(lroundf(p->bearingDeg)) % 360,
                         compassPoint(p->bearingDeg));
-  const int tenths = static_cast<int>(lroundf(p->climbFpm * 0.0508f));  // ft/min to 0.1 m/s
-  lv_label_set_text_fmt(values[CLIMB], "%s%d.%d m/s", tenths < 0 ? "-" : tenths > 0 ? "+" : "", abs(tenths) / 10,
-                        abs(tenths) % 10);
+  formatClimb(text, sizeof(text), p->climbFpm);
+  lv_label_set_text(values[CLIMB], text);
 
-  const bool emergency =
-      !strcmp(p->squawk, "7500") || !strcmp(p->squawk, "7600") || !strcmp(p->squawk, "7700");
+  const bool emergency = isEmergency(p->squawk);
   lv_obj_set_style_text_color(footer, theme::color(emergency ? theme::RED : theme::MUTED), 0);
   const unsigned age = static_cast<unsigned>((millis() - data().dataMs) / 1000 + p->seenPosSec);
-  lv_label_set_text_fmt(footer, "Squawk %s  -  position %u s old", p->squawk[0] ? p->squawk : "----", age);
+  lv_label_set_text_fmt(footer, "Squawk %s\nposition %u s old", p->squawk[0] ? p->squawk : "----", age);
+}
+
+void showWatched() {
+  const bool on = watchlist::contains(shownHex);
+  lv_label_set_text(lv_obj_get_child(watch, 0), on ? "Unwatch" : "Watch");
+  lv_obj_set_style_bg_color(watch, theme::color(on ? theme::PANEL : theme::ACCENT), 0);
+  lv_obj_set_style_text_color(watch, theme::color(on ? theme::ACCENT : theme::BG), 0);
+}
+
+void onWatch(lv_event_t*) {
+  if (watchlist::toggle(shownHex)) showWatched();
+  else lv_label_set_text(lv_obj_get_child(watch, 0), "List full");
 }
 
 void detailsPage() {
@@ -65,13 +78,15 @@ void detailsPage() {
   subtitle = theme::label(scr, 60, 29, "", &lv_font_montserrat_10, theme::MUTED);
 
   const int columns = land ? 3 : 2, rows = FIELDS / columns;
-  const int top = 48, tw = (W - 6 * (columns + 1)) / columns, th = (H - top - 24 - 6 * rows) / rows;
+  const int top = 48, tw = (W - 6 * (columns + 1)) / columns, th = (H - top - 38 - 6 * rows) / rows;
   for (int i = 0; i < FIELDS; ++i) {
     lv_obj_t* tile = theme::card(scr, 6 + (i % columns) * (tw + 6), top + (i / columns) * (th + 6), tw, th);
     theme::label(tile, 8, 7, kNames[i], &lv_font_montserrat_10, theme::MUTED);
     values[i] = theme::label(tile, 8, 26, "-", &lv_font_montserrat_14, theme::TEXT);
   }
-  footer = theme::label(scr, 8, H - 18, "", &lv_font_montserrat_10, theme::MUTED);
+  footer = theme::label(scr, 8, H - 32, "", &lv_font_montserrat_10, theme::MUTED);
+  watch = theme::button(scr, W - 104, H - 38, 98, 34, "", onWatch);
+  showWatched();
   refreshDetails(nullptr);
   showScreen(scr);
   every(scr, 1000, refreshDetails);
@@ -124,7 +139,7 @@ void refreshList(lv_timer_t*) {
     char text[24];
     formatAltitude(text, sizeof(text), p.altitudeFt);
     lv_label_set_text(r.altitude, text);
-    formatKm(text, sizeof(text), p.distanceKm);
+    formatDistance(text, sizeof(text), p.distanceKm);
     lv_label_set_text(r.distance, text);
   }
   if (s.count) lv_obj_add_flag(empty, LV_OBJ_FLAG_HIDDEN);
@@ -168,7 +183,7 @@ void listPage() {
     r.distance = theme::label(r.button, 0, 0, "", &lv_font_montserrat_12, theme::TEXT);
     lv_obj_align(r.distance, LV_ALIGN_RIGHT_MID, -8, 0);
   }
-  empty = paragraph(scr, H / 2, "No aircraft within 100 km", &lv_font_montserrat_12, theme::MUTED);
+  empty = paragraph(scr, H / 2, "No aircraft nearby", &lv_font_montserrat_12, theme::MUTED);
   refreshList(nullptr);
   showScreen(scr);
   every(scr, 2000, refreshList);

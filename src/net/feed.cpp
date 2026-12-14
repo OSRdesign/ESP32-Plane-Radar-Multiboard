@@ -4,6 +4,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "../core/watchlist.h"
 #include "../geo.h"
 #include "http.h"
 #include "tar1090_parse.h"
@@ -36,7 +37,10 @@ void clearPlanes() {
   work.dataMs = 0;
 }
 
-// Keeps work.planes sorted by distance and drops the farthest when full.
+// Emergencies and watched aircraft are never crowded out by nearer ones.
+bool important(const char* squawk, const char* hex) { return isEmergency(squawk) || watchlist::contains(hex); }
+
+// Keeps the planes sorted by distance and drops the farthest ordinary one when full.
 void collect(const Aircraft& a, void* context) {
   Snapshot& s = *static_cast<Snapshot*>(context);
   if (a.seenPosSec > STALE_POSITION_SEC) return;
@@ -44,7 +48,10 @@ void collect(const Aircraft& a, void* context) {
   if (d > MAX_RANGE_KM) return;
   int i = s.count;
   if (i == MAX_PLANES) {
-    if (d >= s.planes[i - 1].distanceKm) return;
+    int drop = i - 1;
+    while (drop >= 0 && important(s.planes[drop].squawk, s.planes[drop].hex)) --drop;
+    if (drop < 0 || (d >= s.planes[drop].distanceKm && !important(a.squawk, a.hex))) return;
+    memmove(&s.planes[drop], &s.planes[drop + 1], (MAX_PLANES - drop - 1) * sizeof(Plane));
     --i;
   } else {
     ++s.count;

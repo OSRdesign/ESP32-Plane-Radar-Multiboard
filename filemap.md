@@ -19,7 +19,11 @@ src/hal/board_cyd.cpp — CYD impl (LovyanGFX ILI9341 + XPT2046)
 src/ui/screens.h — screen entry points
 src/ui/radar_screen.cpp — radar, trails, selection, status panel, range and hold gestures
 src/ui/aircraft_pages.cpp — aircraft details and nearest-aircraft list
-src/ui/format.h — metric formatting and altitude colours
+src/ui/format.h — unit formatting and altitude colours
+src/ui/alerts.cpp — emergency/watched pop-up, status light, sound
+src/ui/options_pages.cpp — units and alert settings
+src/core/units.h — unit system and alert option bits
+src/core/watchlist.h/.cpp — watched aircraft (NVS)
 src/ui/nav.cpp — page navigation and shared page helpers
 src/ui/wifi_pages.cpp — network list, keyboard entry, joining, phone setup with QR code
 src/ui/receiver_pages.cpp — receiver search/entry and radar centre

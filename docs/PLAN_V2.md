@@ -85,8 +85,10 @@ Done; all envs build, checked on the two-USB CYD.
        bearing, squawk, position age; type and registration when the receiver supplies them).
        Checked on the two-USB CYD.
 3. [x] Nearest-aircraft list (20 entries), sorted by distance or altitude. Checked on the two-USB CYD.
-4. [ ] Units: metric, aviation (ft, kt, NM), imperial.
-5. [ ] Alerts: overhead, squawk 7500/7600/7700, watchlist; screen banner, CYD RGB LED, sound.
+4. [x] Units: metric, aviation (ft, kt, NM), imperial; range steps follow the unit.
+       Checked on the two-USB CYD.
+5. [x] Alerts: pop-up for squawk 7500/7600/7700 and watched aircraft (up to 8), light on the CYD
+       when one passes overhead, optional sound. Checked on the two-USB CYD (speaker not confirmed).
 6. [ ] Night dimming from the light sensor (CYD) or clock; screen sleep.
 7. [ ] Themes: modern dark, classic green scope, high contrast; optional sweep animation.
 8. [ ] Idle screen with clock and daily statistics when the sky is empty.

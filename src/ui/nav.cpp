@@ -26,10 +26,13 @@ void open(void* data) {
       break;
     }
     case Page::Settings:
+      dismissAlert();
       feed::pause(true);
       showSettings();
       break;
     case Page::About: showAbout(); break;
+    case Page::Units: showUnits(); break;
+    case Page::Alerts: showAlerts(); break;
     case Page::Display: showDisplay(); break;
     case Page::Calibrate: showCalibrate(); break;
     case Page::Detail:

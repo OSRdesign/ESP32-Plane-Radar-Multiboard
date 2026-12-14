@@ -11,9 +11,11 @@
 #include <Arduino.h>
 
 #include "config.h"
+#include "core/watchlist.h"
 #include "hal/hal.h"
 #include "net/feed.h"
 #include "net/portal.h"
+#include "ui/format.h"
 #include "ui/lv_port.h"
 #include "ui/screens.h"
 
@@ -25,6 +27,9 @@ void setup() {
   int16_t calibration[4];
   if (config::loadCalibration(calibration)) hal::setTouchCalibration(calibration);
   hal::setBrightness(s.brightness);
+  ui::currentUnits = s.units;
+  ui::setAlertOptions(s.alerts);
+  watchlist::load();
   ui::begin();
   ui::setOrientation(s.rotation);
   if (configured) {

@@ -95,6 +95,10 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
   10,000 ft, teal below 25,000 ft, blue above. A white ring marks one within 2 km.
 - **Tap an aircraft** to select it, then tap its card for details. Tap empty space to clear it.
 - The **list** button shows the nearest aircraft, sorted by distance or altitude.
+- **Settings → Units**: metric, aviation (ft, kt, NM) or imperial.
+- **Alerts**: a pop-up for emergency squawks (7500, 7600, 7700) and for aircraft you **Watch** from
+  their details (up to 8); the CYD's light flashes when one passes overhead. Sound is off by default
+  and needs a speaker on the CYD. Alerts only fire while the radar, list or details are showing.
 - **Over head** shows the nearest aircraft with a callsign within 2 km of the radar centre.
 - The data refreshes every 5 seconds. If the receiver stops answering, the last planes turn grey and
   disappear after 30 seconds. If Wi-Fi drops, the board keeps retrying.
