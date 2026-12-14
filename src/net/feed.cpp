@@ -1,6 +1,7 @@
 #include "feed.h"
 
 #include <WiFi.h>
+#include <math.h>
 #include <string.h>
 
 #include "../geo.h"
@@ -13,6 +14,7 @@ namespace {
 constexpr uint32_t FETCH_INTERVAL_MS = 5000;
 constexpr uint16_t HTTP_TIMEOUT_MS = 4500;
 constexpr uint32_t KEEP_DATA_MS = 30000;  // planes stay (greyed) this long without new data
+constexpr int TRAIL_STEP = 8;             // 80 m: shorter moves add no trail point
 constexpr uint32_t RETRY_MS[] = {10000, 15000, 30000, 60000};
 
 config::Settings cfg;
@@ -55,6 +57,40 @@ void collect(const Aircraft& a, void* context) {
   p.bearingDeg = bearingDeg(cfg.lat, cfg.lon, a.lat, a.lon);
   p.trackDeg = a.trackDeg;
   p.altitudeFt = a.altitudeFt;
+  p.speedKt = a.speedKt;
+  p.seenPosSec = a.seenPosSec;
+  p.climbFpm = a.climbFpm;
+  strlcpy(p.hex, a.hex, sizeof(p.hex));
+  strlcpy(p.squawk, a.squawk, sizeof(p.squawk));
+  strlcpy(p.reg, a.reg, sizeof(p.reg));
+  strlcpy(p.type, a.type, sizeof(p.type));
+  p.trailCount = 0;
+}
+
+TrailPoint position(const Plane& p) {
+  const float b = p.bearingDeg * DEG_TO_RAD;
+  return {static_cast<int16_t>(lroundf(sinf(b) * p.distanceKm * 100)),
+          static_cast<int16_t>(lroundf(cosf(b) * p.distanceKm * 100))};
+}
+
+// Carries each trail over from the previous data and adds where the aircraft was.
+void extendTrails(Snapshot& next, const Snapshot& previous) {
+  for (int i = 0; i < next.count; ++i) {
+    Plane& p = next.planes[i];
+    for (int k = 0; k < previous.count; ++k) {
+      const Plane& old = previous.planes[k];
+      if (strcmp(old.hex, p.hex) != 0) continue;
+      const TrailPoint was = position(old), now = position(p);
+      // The trail starts at the last point left far enough behind.
+      const TrailPoint last = old.trailCount ? old.trail[0] : was;
+      const bool add = !old.trailCount ? abs(now.east - was.east) + abs(now.north - was.north) >= TRAIL_STEP
+                                       : abs(was.east - last.east) + abs(was.north - last.north) >= TRAIL_STEP;
+      p.trailCount = 0;
+      if (add) p.trail[p.trailCount++] = was;
+      for (int t = 0; t < old.trailCount && p.trailCount < TRAIL_POINTS; ++t) p.trail[p.trailCount++] = old.trail[t];
+      break;
+    }
+  }
 }
 
 void fail(Link link, int status) {
@@ -70,13 +106,16 @@ void fetch() {
   if (status != 200) {
     fail(Link::NoAnswer, status);
   } else {
-    fresh = Snapshot{};
+    fresh.count = 0;
     const int total = tar1090::parse(client, collect, &fresh);
     if (total < 0) {
       fail(total == tar1090::NO_MEMORY ? Link::NoMemory : Link::BadData, status);
     } else {
       fresh.link = Link::Online;
       fresh.total = total;
+      fresh.attempt = 0;
+      fresh.httpStatus = status;
+      extendTrails(fresh, work);
       fresh.dataMs = millis() | 1;
       work = fresh;
     }

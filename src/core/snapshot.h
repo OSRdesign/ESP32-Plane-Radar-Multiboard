@@ -5,12 +5,26 @@ constexpr int MAX_PLANES = 48;          // nearest ones are kept
 constexpr float MAX_RANGE_KM = 100.0f;  // largest radar range
 constexpr float OVERHEAD_KM = 2.0f;
 constexpr float STALE_POSITION_SEC = 30.0f;
+constexpr int TRAIL_POINTS = 8;  // earlier positions kept per aircraft
+
+// Position relative to the radar centre in units of 10 m.
+struct TrailPoint {
+  int16_t east, north;
+};
 
 struct Plane {
   char label[9];  // callsign, or ICAO hex without one
   bool hasCallsign;
   float distanceKm, bearingDeg, trackDeg;
   int altitudeFt;
+  float speedKt, seenPosSec;
+  int climbFpm;
+  char hex[8];
+  char squawk[5];
+  char reg[10];
+  char type[5];
+  uint8_t trailCount;
+  TrailPoint trail[TRAIL_POINTS];  // newest first
 };
 
 enum class Link : uint8_t {

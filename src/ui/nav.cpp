@@ -32,6 +32,8 @@ void open(void* data) {
     case Page::About: showAbout(); break;
     case Page::Display: showDisplay(); break;
     case Page::Calibrate: showCalibrate(); break;
+    case Page::Detail:
+    case Page::List: showAircraft(page); break;
     case Page::WifiList:
     case Page::WifiName:
     case Page::WifiPassword:

@@ -17,10 +17,6 @@
 #include "ui/lv_port.h"
 #include "ui/screens.h"
 
-namespace {
-Snapshot snapshot;
-}
-
 void setup() {
   Serial.begin(115200);
   hal::begin();
@@ -45,6 +41,6 @@ void setup() {
 void loop() {
   ui::loop();
   if (portal::active()) portal::handle();
-  else if (feed::read(snapshot)) ui::updateRadar(snapshot);
+  else if (feed::read(ui::data())) ui::dataChanged();
   delay(5);
 }

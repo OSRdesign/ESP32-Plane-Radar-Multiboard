@@ -21,6 +21,8 @@ enum class Page : uint8_t {
   ReceiverType,
   Location,
   LocationType,
+  Detail,
+  List,
 };
 
 // Opens a page after the current event has been handled.
@@ -30,8 +32,13 @@ void go(Page page);
 bool wizard();
 void setWizard(bool on);
 
-// Redraws the radar screen from new data (kept for when the screen is rebuilt).
-void updateRadar(const Snapshot& snapshot);
+// The latest aircraft data, shared by the radar, list and detail pages. UI thread only.
+Snapshot& data();
+const Plane* findPlane(const char* hex);  // null when not in the data
+void dataChanged();                        // call after data() was updated
+
+// Opens the details of one aircraft; Back returns to from.
+void showDetails(const char* hex, Page from);
 
 // Page builders, used by go().
 void showRadar();
@@ -39,6 +46,7 @@ void showSettings();
 void showAbout();
 void showDisplay();
 void showCalibrate();
+void showAircraft(Page page);  // Detail, List
 void showWifi(Page page);      // WifiList, WifiName, WifiPassword, WifiJoin, Phone
 void showReceiver(Page page);  // ReceiverFind, ReceiverType, Location, LocationType
 

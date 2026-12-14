@@ -5,7 +5,8 @@
 namespace theme {
 
 constexpr uint32_t BG = 0x0B1220, PANEL = 0x152036, SCOPE = 0x0E1A2F, LINE = 0x25406A, TEXT = 0xE6EDF7,
-                   MUTED = 0x93A8C6, ACCENT = 0x38D6C4, AMBER = 0xFFB648, RED = 0xFF7A7A, BLUE = 0x7FB2FF;
+                   MUTED = 0x93A8C6, ACCENT = 0x38D6C4, AMBER = 0xFFB648, RED = 0xFF7A7A, BLUE = 0x7FB2FF,
+                   LOW_ALT = 0xFF9F5A, STALE = 0x41567A;
 
 inline lv_color_t color(uint32_t hex) { return lv_color_hex(hex); }
 

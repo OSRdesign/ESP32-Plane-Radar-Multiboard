@@ -17,7 +17,9 @@ src/hal/hal.h — board-abstraction interface
 src/hal/board_core2.cpp — Core2 impl (M5Unified)
 src/hal/board_cyd.cpp — CYD impl (LovyanGFX ILI9341 + XPT2046)
 src/ui/screens.h — screen entry points
-src/ui/radar_screen.cpp — radar, status panel, range and hold gestures
+src/ui/radar_screen.cpp — radar, trails, selection, status panel, range and hold gestures
+src/ui/aircraft_pages.cpp — aircraft details and nearest-aircraft list
+src/ui/format.h — metric formatting and altitude colours
 src/ui/nav.cpp — page navigation and shared page helpers
 src/ui/wifi_pages.cpp — network list, keyboard entry, joining, phone setup with QR code
 src/ui/receiver_pages.cpp — receiver search/entry and radar centre

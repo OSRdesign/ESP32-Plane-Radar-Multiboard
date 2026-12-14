@@ -79,10 +79,12 @@ Done; all envs build, checked on the two-USB CYD.
 - [ ] Check on Core2 and the one-USB CYD.
 
 ### 4. New features (in priority order)
-1. [ ] Aircraft icons rotated to track, short trails, colour by altitude.
-2. [ ] Tap an aircraft: detail card (altitude, speed, heading, climb, distance, squawk; type and
-       registration when the receiver supplies them).
-3. [ ] Nearest-aircraft list, sortable.
+1. [x] Aircraft icons along their track, trails (last 8 moved positions), colour by altitude.
+       Checked on the two-USB CYD.
+2. [x] Tap an aircraft: card on the radar, then details (altitude, speed, heading, climb, distance,
+       bearing, squawk, position age; type and registration when the receiver supplies them).
+       Checked on the two-USB CYD.
+3. [x] Nearest-aircraft list (20 entries), sorted by distance or altitude. Checked on the two-USB CYD.
 4. [ ] Units: metric, aviation (ft, kt, NM), imperial.
 5. [ ] Alerts: overhead, squawk 7500/7600/7700, watchlist; screen banner, CYD RGB LED, sound.
 6. [ ] Night dimming from the light sensor (CYD) or clock; screen sleep.

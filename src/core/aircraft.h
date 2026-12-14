@@ -9,4 +9,8 @@ struct Aircraft {
   float speedKt;
   float trackDeg;
   float seenPosSec; // age of the position
+  int climbFpm;
+  char squawk[5];
+  char reg[10];     // registration and type, when the receiver has its database loaded
+  char type[5];
 };

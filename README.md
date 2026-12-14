@@ -91,7 +91,10 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
 - **Menu** button (or hold the screen for 5 seconds, then release): settings for Wi-Fi, receiver,
   location, screen orientation and brightness, touch calibration (CYD), and **About** with
   **Erase all settings** (two taps). Changing Wi-Fi, receiver or location restarts the board.
-- Each aircraft points along its track: amber within 2 km, blue above 30,000 ft, teal otherwise.
+- Each aircraft points along its track and leaves a short trail. Colour shows altitude: orange below
+  10,000 ft, teal below 25,000 ft, blue above. A white ring marks one within 2 km.
+- **Tap an aircraft** to select it, then tap its card for details. Tap empty space to clear it.
+- The **list** button shows the nearest aircraft, sorted by distance or altitude.
 - **Over head** shows the nearest aircraft with a callsign within 2 km of the radar centre.
 - The data refreshes every 5 seconds. If the receiver stops answering, the last planes turn grey and
   disappear after 30 seconds. If Wi-Fi drops, the board keeps retrying.

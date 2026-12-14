@@ -27,7 +27,8 @@ int nextChar(Stream& in) {
 
 int parse(Stream& in, Visitor visit, void* context) {
   JsonDocument filter;
-  for (const char* key : {"hex", "flight", "lat", "lon", "alt_baro", "gs", "track", "seen_pos"}) filter[key] = true;
+  for (const char* key : {"hex", "flight", "lat", "lon", "alt_baro", "gs", "track", "seen_pos",
+                          "baro_rate", "squawk", "r", "t"}) filter[key] = true;
 
   if (!in.find("\"aircraft\"") || !in.find("[")) return BAD_DATA;
   int c = nextChar(in);
@@ -49,6 +50,10 @@ int parse(Stream& in, Visitor visit, void* context) {
       a.speedKt = doc["gs"] | 0.0f;
       a.trackDeg = doc["track"] | 0.0f;
       a.seenPosSec = doc["seen_pos"] | 0.0f;
+      a.climbFpm = doc["baro_rate"] | 0;
+      copyTrimmed(a.squawk, sizeof(a.squawk), doc["squawk"] | "");
+      copyTrimmed(a.reg, sizeof(a.reg), doc["r"] | "");
+      copyTrimmed(a.type, sizeof(a.type), doc["t"] | "");
       visit(a, context);
     }
     // A cut-off answer must not pass for a short list.
