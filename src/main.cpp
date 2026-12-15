@@ -14,6 +14,7 @@
 #include "core/watchlist.h"
 #include "hal/hal.h"
 #include "net/feed.h"
+#include "net/ota.h"
 #include "net/portal.h"
 #include "ui/format.h"
 #include "ui/lv_port.h"
@@ -27,6 +28,7 @@ void setup() {
   const bool configured = config::load(s);
   int16_t calibration[4];
   if (config::loadCalibration(calibration)) hal::setTouchCalibration(calibration);
+  if (s.picture != config::PICTURE_DEFAULT && s.picture != hal::defaultPicture()) hal::setPicture(s.picture);
   hal::setBrightness(s.brightness);
   ui::currentUnits = s.units;
   ui::setAlertOptions(s.alerts);
@@ -50,6 +52,7 @@ void loop() {
   ui::loop();
   ui::powerTick();
   if (portal::active()) portal::handle();
+  else if (ota::active()) ota::handle();
   else if (feed::read(ui::data())) ui::dataChanged();
   delay(5);
 }

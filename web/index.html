@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Plane Radar web flasher</title>
+  <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 560px; margin: 32px auto; padding: 0 16px; }
+    section { border: 1px solid #ccc; border-radius: 8px; padding: 0 16px 16px; margin: 16px 0; }
+  </style>
+</head>
+<body>
+  <h1>Plane Radar web flasher</h1>
+  <p>Connect the board with a USB data cable and use Chrome or Edge on a computer.
+     Choose <em>not</em> to erase the device if you want to keep your settings.</p>
+
+  <section>
+    <h2>Cheap Yellow Display 2.8&quot;</h2>
+    <p>One or two USB ports: the screen type is detected.</p>
+    <esp-web-install-button manifest="manifest-cyd.json"></esp-web-install-button>
+  </section>
+  <section>
+    <h2>Cheap Yellow Display, inverted colours</h2>
+    <p>Only if the standard version shows a white background.</p>
+    <esp-web-install-button manifest="manifest-cyd_invert.json"></esp-web-install-button>
+  </section>
+  <section>
+    <h2>M5Stack Core2</h2>
+    <esp-web-install-button manifest="manifest-core2.json"></esp-web-install-button>
+  </section>
+
+  <p><a href="https://github.com/OSRdesign/ESP32-Plane-Radar-Multiboard">Source and instructions</a></p>
+</body>
+</html>

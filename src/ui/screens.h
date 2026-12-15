@@ -29,6 +29,8 @@ enum class Page : uint8_t {
   Themes,
   Night,
   TimeZones,
+  Picture,
+  Update,
   Clock,
 };
 
@@ -70,6 +72,8 @@ void showThemes();
 void showNight();
 void showTimeZones();
 void showClock();
+void showUpdate();
+void showPicture(bool entering);  // false when only redrawn
 void showUnits();
 void showAlerts();
 void showRadar();

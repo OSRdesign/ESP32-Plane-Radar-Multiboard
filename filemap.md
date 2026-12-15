@@ -3,14 +3,18 @@ CLAUDE.md — agent instructions (short)
 filemap.md — this index
 README.md — user-facing docs (features, supported boards, wiring/flash, setup, credits)
 LICENSE — MIT
-platformio.ini — envs: core2, cyd, cyd_invert, hwcheck_*, lvcheck_*; lib deps pinned
+platformio.ini — envs: core2, cyd, cyd_invert, hwcheck_*, lvcheck_*, shot_cyd; lib deps pinned
+.github/workflows/release.yml — build, test; release and web flasher on a tag
 include/lv_conf.h — LVGL settings
 docs/SPEC.md — design/architecture spec
 docs/PLAN.md — task list and status
 docs/PLAN_V2.md — v2 plan (LVGL redesign, on-device setup, new features)
 docs/BOARDS.md — per-board notes and how to add a new board
-docs/images/ — README mockups (radar/menu, landscape/portrait, overview.png); generated
-tools/render_mockups.py — renders docs/images/ mockups (Pillow; still shows the v1 UI, to replace in Phase 5)
+docs/images/ — README screenshots, captured from the device
+tools/screenshot/, tools/screenshot.py — screenshot firmware and capture script
+tools/package.py — release files and web flasher manifests into dist/
+web/index.html — browser flasher page
+tests/test_core.cpp — host tests (geo, emergency codes)
 legacy/core2_original.cpp — original single-file Core2 sketch (reference only)
 src/main.cpp — setup/loop: portal or radar
 src/hal/hal.h — board-abstraction interface
@@ -25,6 +29,7 @@ src/ui/options_pages.cpp — units and alert settings
 src/ui/display_options.cpp — theme, night/sleep/clock and time zone settings
 src/ui/power.cpp — backlight: night dimming and sleep; local time
 src/ui/clock_page.cpp — empty-sky clock and day figures
+src/ui/picture_page.cpp — panel picture presets, tried live
 src/ui/timezones.h — POSIX time zone presets
 src/core/units.h — unit system and alert option bits
 src/core/watchlist.h/.cpp — watched aircraft (NVS)
@@ -46,3 +51,6 @@ tools/hwcheck/ — on-device colour, touch and rotation test
 tools/lvcheck/ — on-device LVGL and memory test
 src/geo.h/.cpp — haversine, bearing
 src/config.h/.cpp — NVS settings and input parsing
+src/version.h — firmware version
+src/net/ota.h/.cpp — firmware update from a browser
+src/ui/update_page.cpp — update screen (address, password, progress)

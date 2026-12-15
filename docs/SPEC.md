@@ -1,5 +1,7 @@
 # Plane Radar ESP32 — Spec
 
+> Describes version 1. Version 2 is in [PLAN_V2.md](PLAN_V2.md).
+
 ## Goals
 - Port the existing M5Stack Core2 sketch (`legacy/core2_original.cpp`) to a multi-board PlatformIO project.
 - First new target: Cheap Yellow Display (CYD) ESP32-2432S028 / 2435S028 (2.8" 320x240, ESP32-WROOM, ILI9341 over SPI, XPT2046 resistive touch, no battery gauge).

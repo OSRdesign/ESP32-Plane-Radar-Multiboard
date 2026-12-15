@@ -32,6 +32,7 @@ bool load(Settings& out) {
   out.alerts = prefs.isKey("alerts") ? prefs.getUChar("alerts") : ALERT_DEFAULTS;
   auto byte = [](const char* key, uint8_t fallback) { return prefs.isKey(key) ? prefs.getUChar(key) : fallback; };
   out.theme = byte("theme", 0);
+  out.picture = byte("picture", PICTURE_DEFAULT);
   out.nightDim = byte("night", 0);
   out.nightFrom = byte("nfrom", 22) % 24;
   out.nightTo = byte("nto", 7) % 24;
@@ -90,6 +91,12 @@ void saveAlerts(uint8_t bits) {
 void saveTheme(uint8_t theme) {
   prefs.begin(NVS_NAMESPACE, false);
   prefs.putUChar("theme", theme);
+  prefs.end();
+}
+
+void savePicture(int preset) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putUChar("picture", static_cast<uint8_t>(preset));
   prefs.end();
 }
 

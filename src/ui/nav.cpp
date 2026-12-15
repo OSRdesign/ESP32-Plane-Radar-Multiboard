@@ -4,6 +4,7 @@
 #include "../hal/hal.h"
 #include "../net/discover.h"
 #include "../net/feed.h"
+#include "../net/ota.h"
 #include "screens.h"
 #include "theme.h"
 
@@ -16,7 +17,9 @@ Page active = Page::Radar;
 void open(void* data) {
   const Page page = static_cast<Page>(reinterpret_cast<intptr_t>(data));
   if (page != Page::ReceiverFind) discover::cancel();
+  const bool entering = active != page;
   active = page;
+  if (page != Page::Update) ota::stop();
   switch (page) {
     case Page::Radar: {
       config::Settings s;
@@ -39,6 +42,8 @@ void open(void* data) {
     case Page::Night: showNight(); break;
     case Page::TimeZones: showTimeZones(); break;
     case Page::Clock: showClock(); break;
+    case Page::Update: showUpdate(); break;
+    case Page::Picture: showPicture(entering); break;
     case Page::Display: showDisplay(); break;
     case Page::Calibrate: showCalibrate(); break;
     case Page::Detail:

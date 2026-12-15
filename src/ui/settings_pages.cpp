@@ -3,6 +3,7 @@
 
 #include "../config.h"
 #include "../hal/hal.h"
+#include "../version.h"
 #include "lv_port.h"
 #include "screens.h"
 #include "theme.h"
@@ -10,7 +11,6 @@
 namespace ui {
 namespace {
 
-constexpr char VERSION[] = "2.0-dev";
 constexpr uint32_t ARM_TIMEOUT_MS = 4000;
 
 lv_obj_t* reset = nullptr;
@@ -119,9 +119,11 @@ void showDisplay() {
   if (wizard()) {
     primary(link(scr, 8, H - 44, W - 16, 38, "Start radar", Page::Radar));
   } else {
-    const int half = (W - 24) / 2;
-    link(scr, 8, H - 44, half, 38, "Theme", Page::Themes);
-    link(scr, 16 + half, H - 44, half, 38, "Night and idle", Page::Night);
+    const bool picture = hal::pictureCount() > 1;
+    const int count = picture ? 3 : 2, bw = (W - 8 * (count + 1)) / count;
+    link(scr, 8, H - 44, bw, 38, "Theme", Page::Themes);
+    link(scr, 16 + bw, H - 44, bw, 38, "Night", Page::Night);
+    if (picture) link(scr, 24 + 2 * bw, H - 44, bw, 38, "Picture", Page::Picture);
   }
   showScreen(scr);
 }
@@ -134,8 +136,9 @@ void showAbout() {
   lv_obj_t* text = theme::label(scr, 10, 42, "", &lv_font_montserrat_12, theme::TEXT);
   const bool online = WiFi.status() == WL_CONNECTED;
   lv_label_set_text_fmt(text, "Plane Radar %s\nWi-Fi: %s\nAddress: %s\nReceiver: %s\nScreen: %s\nFree memory: %u KB",
-                        VERSION, s.ssid.c_str(), online ? WiFi.localIP().toString().c_str() : "not connected",
+                        FIRMWARE_VERSION, s.ssid.c_str(), online ? WiFi.localIP().toString().c_str() : "not connected",
                         s.receiver.c_str(), hal::panelName(), static_cast<unsigned>(ESP.getFreeHeap() / 1024));
+  link(scr, 8, hal::height() - 90, hal::width() - 16, 38, "Update firmware", Page::Update);
   armedMs = 0;
   reset = theme::button(scr, 8, hal::height() - 46, hal::width() - 16, 38, "Erase all settings", onReset);
   showScreen(scr);

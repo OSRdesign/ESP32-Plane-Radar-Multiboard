@@ -23,6 +23,13 @@ void setOrientation(int n);
 int defaultRotation();
 const char* panelName();  // display controller, for diagnostics
 void setBrightness(int percent);
+// Picture presets (gamma, panel voltages). begin() applies the default one.
+int pictureCount();
+int defaultPicture();
+// Text identifying this build's board, looked for in an update file before installing it.
+const char* firmwareTag();
+const char* pictureName(int preset);
+void setPicture(int preset);
 void setLed(bool red, bool green, bool blue);  // status light; ignored without one
 void beep(int frequency, int ms);              // needs a speaker; returns at once
 

@@ -98,9 +98,14 @@ Done; all envs build, checked on the two-USB CYD.
 CYD flash after Phase 4: 84% of an OTA slot (about 320 KB free).
 
 ### 5. Release
-- [ ] OTA from the settings screen or LAN web page.
-- [ ] Browser web flasher and prebuilt binaries in GitHub releases.
-- [ ] README, BOARDS.md, new screenshots; unit tests for `src/core`.
+- [x] Wi-Fi update from **About → Update firmware**: one-time password, only while the page is open,
+      refuses another board's file. Checked on the two-USB CYD.
+- [x] Web flasher (`web/`), packaging (`tools/package.py`) and GitHub workflow that builds, tests,
+      releases and publishes on a `v*` tag. Not run yet: nothing is pushed.
+- [x] README, BOARDS.md, screenshots from the device; unit tests in `tests/`.
+- [ ] Before the first tag: enable GitHub Pages ("GitHub Actions" source), merge `v2`.
+
+CYD flash: 85% of an OTA slot.
 
 ## Later, not scheduled
 Airline and route lookup, aircraft photos, map or runway overlay (Core2 first), OpenSky fallback,

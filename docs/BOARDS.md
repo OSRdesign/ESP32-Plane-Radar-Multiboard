@@ -65,8 +65,12 @@ The firmware reads the panel ID at boot and prints it on serial, so both version
 | Two USB ports | ST7789 (ID `0x8181B3`) | Colours, touch and all four orientations verified |
 | One USB port | ILI9341 | Not yet re-tested since auto-detection was added |
 
+The ST7789 version starts with gamma 2.5, as the panel's factory curve looks washed out. Other
+presets are under **Settings → Screen → Picture**.
+
 | Problem | What to do |
 |---|---|
+| Washed-out picture | Try the presets under **Screen → Picture**, or lower the brightness |
 | Wrong panel detected | Add `-DCYD_FORCE_ILI9341` or `-DCYD_FORCE_ST7789` to the env's `build_flags` |
 | Colours inverted (black shows white) | env `cyd_invert` (flag `-DCYD_INVERT`) |
 | Image upside down or mirrored | `-DCYD_ROTATION=n` (0-7) |
@@ -76,6 +80,8 @@ Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
 
 ## Adding a new board
 
+0. Give it a release name: add it to `BOARDS` in `tools/package.py`, `web/index.html` and the build
+   step in `.github/workflows/release.yml`.
 1. **Create `src/hal/board_x.cpp`** wrapped in `#ifdef BOARD_X ... #endif`, implementing every
    function declared in `src/hal/hal.h`:
    - `void begin()`: initialise display (default landscape, 320x240), touch, backlight.
@@ -90,6 +96,8 @@ Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
      display space.
    - `void setOrientation(int n)` / `int defaultRotation()`: absolute rotation is
      `(defaultRotation() + n) % 4` for user orientation `n` 0..3.
+   - `panelName`, `setBrightness` (0 = off), the picture presets, `firmwareTag` (unique per build;
+     Wi-Fi updates check it), `setLed`, `beep` and the touch calibration functions.
 2. **Include the board's graphics library in `src/hal/hal.h`**: add an
    `#elif defined(BOARD_X)` branch next to the existing `BOARD_CORE2` / `BOARD_CYD` ones.
 3. **Add an env to `platformio.ini`**:

@@ -13,6 +13,11 @@ void begin() {
 void update() { M5.update(); }
 const char* panelName() { return "ILI9342C"; }
 void setBrightness(int percent) { M5.Display.setBrightness(constrain(percent, 0, 100) * 255 / 100); }
+int pictureCount() { return 1; }
+int defaultPicture() { return 0; }
+const char* firmwareTag() { return "PLANERADAR-FW:core2"; }
+const char* pictureName(int) { return "Standard"; }
+void setPicture(int) {}
 void setLed(bool, bool, bool) {}
 void beep(int frequency, int ms) { M5.Speaker.tone(frequency, ms); }
 bool canCalibrateTouch() { return false; }

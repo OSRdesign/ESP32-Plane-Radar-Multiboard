@@ -9,6 +9,8 @@ namespace config {
 
 constexpr char DEFAULT_PATH[] = "/tar1090/data/";
 
+constexpr uint8_t PICTURE_DEFAULT = 255;  // not chosen: the board's own default
+
 struct Settings {
   String ssid;
   String pass;
@@ -22,6 +24,7 @@ struct Settings {
   Units units = Units::Metric;
   uint8_t alerts = ALERT_DEFAULTS;
   uint8_t theme = 0;
+  uint8_t picture = PICTURE_DEFAULT;  // hal picture preset
   bool nightDim = false;
   uint8_t nightFrom = 22, nightTo = 7;  // hours, local time
   uint8_t sleepMinutes = 0;             // 0: never
@@ -40,6 +43,7 @@ void saveBrightness(int percent);
 void saveUnits(Units units);
 void saveAlerts(uint8_t bits);
 void saveTheme(uint8_t theme);
+void savePicture(int preset);
 // Night hours, sleep, clock and time zone.
 void saveScreenOptions(const Settings& s);
 

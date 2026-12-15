@@ -130,12 +130,51 @@ class LGFX : public lgfx::LGFX_Device {
     if (data >= 0) writeData(data);
     endWrite();
   }
+
+  void sequence(uint8_t c, std::initializer_list<uint8_t> data) {
+    startWrite();
+    writeCommand(c);
+    for (uint8_t byte : data) writeData(byte);
+    endWrite();
+  }
 };
 
 LGFX lcd;
 bool isSt7789 = false;
 int baseRotation = 3;
 TouchCal cal = kCalIli;
+
+// The usual ST7789 start-up settings draw stripes on this panel: go back to the chip's own.
+void resetSt7789() {
+  const int rotation = lcd.getRotation();
+  lcd.command(0x01);  // reset
+  delay(150);
+  lcd.command(0x11);  // wake
+  delay(150);
+  lcd.command(0x3A, 0x55);  // 16-bit colour
+  if (kInvert) lcd.command(0x21);
+  lcd.setRotation(rotation);
+  lcd.command(0x29);  // display on
+}
+
+const char* const kStPictures[] = {"Standard", "Gamma 2.5", "Gamma curve", "Strong", "Deep", "Deeper"};
+const char* const kIliPictures[] = {"Standard", "Gamma fix"};
+
+// ST7789 registers: 26h preset gamma, E0h/E1h gamma tables, C3h panel voltage swing,
+// BBh common voltage (sets the black level). All are lost again at reset.
+void stPicture(int preset) {
+  resetSt7789();
+  if (preset == 1) lcd.command(0x26, 0x04);
+  if (preset >= 2) {
+    lcd.sequence(0xE0, {0xD0, 0x04, 0x0D, 0x11, 0x13, 0x2B, 0x3F, 0x54, 0x4C, 0x18, 0x0D, 0x0B, 0x1F, 0x23});
+    lcd.sequence(0xE1, {0xD0, 0x04, 0x0C, 0x11, 0x13, 0x2C, 0x3F, 0x44, 0x51, 0x2F, 0x1F, 0x1F, 0x20, 0x23});
+  }
+  if (preset >= 3) {
+    lcd.command(0xC2, 0x01);                          // take C3h from the register
+    lcd.command(0xC3, 0x12);
+    lcd.command(0xBB, preset == 3 ? 0x28 : preset == 4 ? 0x32 : 0x3C);
+  }
+}
 }  // namespace
 
 namespace hal {
@@ -163,15 +202,8 @@ void begin() {
   lcd.init();
   lcd.setRotation(baseRotation);
   if (isSt7789) {
-    // The usual ST7789 start-up settings draw stripes on this panel: go back to the chip's own.
-    lcd.command(0x01);  // reset
-    delay(150);
-    lcd.command(0x11);  // wake
-    delay(150);
-    lcd.command(0x3A, 0x55);  // 16-bit colour
-    if (kInvert) lcd.command(0x21);
-    lcd.setRotation(baseRotation);
-    lcd.command(0x29);  // display on
+    resetSt7789();
+    lcd.command(0x26, 0x04);  // gamma 2.5: the factory curve looks washed out
   }
   lcd.setBrightness(255);
 }
@@ -203,6 +235,29 @@ bool touchPoint(int& x, int& y) {
   return true;
 }
 void setBrightness(int percent) { lcd.setBrightness(constrain(percent, 0, 100) * 255 / 100); }
+int pictureCount() { return isSt7789 ? 6 : 2; }
+int defaultPicture() { return isSt7789 ? 1 : 0; }
+const char* firmwareTag() {
+#ifdef CYD_INVERT
+  return "PLANERADAR-FW:cyd_invert";
+#else
+  return "PLANERADAR-FW:cyd";
+#endif
+}
+const char* pictureName(int preset) {
+  if (preset < 0 || preset >= pictureCount()) preset = 0;
+  return isSt7789 ? kStPictures[preset] : kIliPictures[preset];
+}
+void setPicture(int preset) {
+  if (preset < 0 || preset >= pictureCount()) preset = 0;
+  if (isSt7789) {
+    stPicture(preset);
+  } else {
+    lcd.command(0x26, preset == 1 ? 2 : 1);  // the known gamma fix: select curve 2, then 1
+    delay(120);
+    lcd.command(0x26, 1);
+  }
+}
 void setLed(bool red, bool green, bool blue) {
   digitalWrite(PIN_LED_R, !red);
   digitalWrite(PIN_LED_G, !green);
