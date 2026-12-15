@@ -104,7 +104,8 @@ CYD flash after Phase 4: 84% of an OTA slot (about 320 KB free).
 - [x] Web flasher (`web/`), packaging (`tools/package.py`) and GitHub workflow that builds, tests,
       releases and publishes on a `v*` tag. Not run yet: nothing is pushed.
 - [x] README, BOARDS.md, screenshots from the device; unit tests in `tests/`.
-- [ ] Before the first tag: enable GitHub Pages ("GitHub Actions" source), merge `v2`.
+- [x] GitHub Pages enabled ("GitHub Actions" source; the `github-pages` environment allows `v*`
+      tags), `v2` merged, `v2.0.0` tagged.
 
 CYD flash: 85% of an OTA slot.
 
