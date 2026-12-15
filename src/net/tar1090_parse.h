@@ -12,6 +12,7 @@ using Visitor = void (*)(const Aircraft& aircraft, void* context);
 // listed, or one of the errors below.
 constexpr int BAD_DATA = -1;  // not a complete aircraft.json
 constexpr int NO_MEMORY = -2;
-int parse(Stream& in, Visitor visit, void* context);
+// now receives the receiver's clock (UTC seconds) when it is given.
+int parse(Stream& in, Visitor visit, void* context, uint32_t* now = nullptr);
 
 }  // namespace tar1090

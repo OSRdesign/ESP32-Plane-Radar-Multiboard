@@ -50,5 +50,6 @@ struct Snapshot {
   int total = 0;        // aircraft listed by the receiver
   int count = 0;        // entries in planes, nearest first
   uint32_t dataMs = 0;  // millis() of the planes, 0 when there are none
+  uint32_t epoch = 0;   // receiver clock, UTC seconds
   Plane planes[MAX_PLANES];
 };

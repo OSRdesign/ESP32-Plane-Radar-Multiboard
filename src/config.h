@@ -21,6 +21,12 @@ struct Settings {
   uint8_t brightness = 100;  // percent, 10..100
   Units units = Units::Metric;
   uint8_t alerts = ALERT_DEFAULTS;
+  uint8_t theme = 0;
+  bool nightDim = false;
+  uint8_t nightFrom = 22, nightTo = 7;  // hours, local time
+  uint8_t sleepMinutes = 0;             // 0: never
+  bool idleClock = false;
+  uint8_t timezone = 2;                 // index in ui/timezones.h
 };
 
 // Returns true when Wi-Fi, receiver and location are all present.
@@ -33,6 +39,9 @@ void saveRotation(int n);
 void saveBrightness(int percent);
 void saveUnits(Units units);
 void saveAlerts(uint8_t bits);
+void saveTheme(uint8_t theme);
+// Night hours, sleep, clock and time zone.
+void saveScreenOptions(const Settings& s);
 
 // Watched ICAO addresses, comma separated.
 String loadWatchlist();

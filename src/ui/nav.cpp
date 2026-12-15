@@ -11,10 +11,12 @@ namespace ui {
 namespace {
 
 bool firstSetup = false;
+Page active = Page::Radar;
 
 void open(void* data) {
   const Page page = static_cast<Page>(reinterpret_cast<intptr_t>(data));
   if (page != Page::ReceiverFind) discover::cancel();
+  active = page;
   switch (page) {
     case Page::Radar: {
       config::Settings s;
@@ -33,6 +35,10 @@ void open(void* data) {
     case Page::About: showAbout(); break;
     case Page::Units: showUnits(); break;
     case Page::Alerts: showAlerts(); break;
+    case Page::Themes: showThemes(); break;
+    case Page::Night: showNight(); break;
+    case Page::TimeZones: showTimeZones(); break;
+    case Page::Clock: showClock(); break;
     case Page::Display: showDisplay(); break;
     case Page::Calibrate: showCalibrate(); break;
     case Page::Detail:
@@ -52,6 +58,7 @@ void timerGone(lv_event_t* e) { lv_timer_delete(static_cast<lv_timer_t*>(lv_even
 
 void go(Page page) { lv_async_call(open, reinterpret_cast<void*>(static_cast<intptr_t>(page))); }
 
+Page currentPage() { return active; }
 bool wizard() { return firstSetup; }
 void setWizard(bool on) { firstSetup = on; }
 

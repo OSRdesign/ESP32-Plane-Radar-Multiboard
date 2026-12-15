@@ -202,7 +202,7 @@ bool touchPoint(int& x, int& y) {
   }
   return true;
 }
-void setBrightness(int percent) { lcd.setBrightness(constrain(percent, 10, 100) * 255 / 100); }
+void setBrightness(int percent) { lcd.setBrightness(constrain(percent, 0, 100) * 255 / 100); }
 void setLed(bool red, bool green, bool blue) {
   digitalWrite(PIN_LED_R, !red);
   digitalWrite(PIN_LED_G, !green);

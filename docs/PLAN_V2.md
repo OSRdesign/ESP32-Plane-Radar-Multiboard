@@ -89,9 +89,13 @@ Done; all envs build, checked on the two-USB CYD.
        Checked on the two-USB CYD.
 5. [x] Alerts: pop-up for squawk 7500/7600/7700 and watched aircraft (up to 8), light on the CYD
        when one passes overhead, optional sound. Checked on the two-USB CYD (speaker not confirmed).
-6. [ ] Night dimming from the light sensor (CYD) or clock; screen sleep.
-7. [ ] Themes: modern dark, classic green scope, high contrast; optional sweep animation.
-8. [ ] Idle screen with clock and daily statistics when the sky is empty.
+6. [x] Night dimming between set hours and screen sleep; a touch or an alert wakes it. Time comes
+       from the receiver's data. The CYD light sensor is not used. Checked on the two-USB CYD.
+7. [x] Themes: modern dark, green scope, high contrast. Sweep animation not done. Checked.
+8. [x] Empty-sky clock (nothing within the current range for 1 minute) with today's aircraft count
+       and closest pass, kept until restart or midnight. Checked.
+
+CYD flash after Phase 4: 84% of an OTA slot (about 320 KB free).
 
 ### 5. Release
 - [ ] OTA from the settings screen or LAN web page.

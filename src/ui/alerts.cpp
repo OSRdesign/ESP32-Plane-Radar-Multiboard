@@ -68,6 +68,7 @@ bool isNew(const char* hex, Kind kind) {
 }
 
 void show(const Plane& p, Kind kind) {
+  wake();
   dismissAlert();
   const bool emergency = kind == Kind::Emergency;
   const uint32_t tint = emergency ? theme::RED : theme::BLUE;

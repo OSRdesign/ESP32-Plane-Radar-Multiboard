@@ -1,6 +1,37 @@
 #include "theme.h"
 
 namespace theme {
+namespace {
+
+struct Palette {
+  uint32_t bg, panel, scope, line, text, muted, accent, amber, red, blue, low, stale;
+};
+constexpr Palette PALETTES[] = {
+    // modern dark
+    {0x0B1220, 0x152036, 0x0E1A2F, 0x25406A, 0xE6EDF7, 0x93A8C6, 0x38D6C4, 0xFFB648, 0xFF7A7A, 0x7FB2FF, 0xFF9F5A, 0x41567A},
+    // green scope
+    {0x000000, 0x0A1F10, 0x04140A, 0x1D6B36, 0xC9FFD6, 0x6FBF85, 0x39FF7A, 0xF2E94E, 0xFF6B5E, 0x7FE8FF, 0xFFB347, 0x2F5A3D},
+    // high contrast
+    {0x000000, 0x202020, 0x000000, 0x8A8A8A, 0xFFFFFF, 0xD0D0D0, 0x00FFFF, 0xFFD400, 0xFF5050, 0x80A8FF, 0xFF8C00, 0x666666},
+};
+
+}  // namespace
+
+void use(Id id) {
+  const Palette& p = PALETTES[static_cast<int>(id) % static_cast<int>(Id::Count)];
+  BG = p.bg;
+  PANEL = p.panel;
+  SCOPE = p.scope;
+  LINE = p.line;
+  TEXT = p.text;
+  MUTED = p.muted;
+  ACCENT = p.accent;
+  AMBER = p.amber;
+  RED = p.red;
+  BLUE = p.blue;
+  LOW_ALT = p.low;
+  STALE = p.stale;
+}
 
 void screen(lv_obj_t* scr) {
   lv_obj_set_style_bg_color(scr, color(BG), 0);

@@ -25,12 +25,18 @@ int nextChar(Stream& in) {
 
 }  // namespace
 
-int parse(Stream& in, Visitor visit, void* context) {
+int parse(Stream& in, Visitor visit, void* context, uint32_t* now) {
   JsonDocument filter;
   for (const char* key : {"hex", "flight", "lat", "lon", "alt_baro", "gs", "track", "seen_pos",
                           "baro_rate", "squawk", "r", "t"}) filter[key] = true;
 
-  if (!in.find("\"aircraft\"") || !in.find("[")) return BAD_DATA;
+  // "now" comes before the list; if it is missing, the search stops at the list's name.
+  if (in.findUntil("\"now\"", "\"aircraft\"")) {
+    const long seconds = in.parseInt();
+    if (now && seconds > 0) *now = static_cast<uint32_t>(seconds);
+    if (!in.find("\"aircraft\"")) return BAD_DATA;
+  }
+  if (!in.find("[")) return BAD_DATA;
   int c = nextChar(in);
   if (c == ']') return 0;  // empty list
 

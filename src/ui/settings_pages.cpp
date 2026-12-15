@@ -22,6 +22,7 @@ void onOrientation(lv_event_t* e) {
   const int n = static_cast<int>(reinterpret_cast<intptr_t>(lv_event_get_user_data(e)));
   setOrientation(n);
   config::saveRotation(n);
+  powerSettingsChanged();
   go(Page::Display);  // rebuild in the new shape
 }
 
@@ -111,10 +112,17 @@ void showDisplay() {
       slider,
       [](lv_event_t* e) {
         config::saveBrightness(lv_slider_get_value(static_cast<lv_obj_t*>(lv_event_get_current_target(e))));
+        powerSettingsChanged();
       },
       LV_EVENT_RELEASED, nullptr);
 
-  if (wizard()) primary(link(scr, 8, H - 44, W - 16, 38, "Start radar", Page::Radar));
+  if (wizard()) {
+    primary(link(scr, 8, H - 44, W - 16, 38, "Start radar", Page::Radar));
+  } else {
+    const int half = (W - 24) / 2;
+    link(scr, 8, H - 44, half, 38, "Theme", Page::Themes);
+    link(scr, 16 + half, H - 44, half, 38, "Night and idle", Page::Night);
+  }
   showScreen(scr);
 }
 

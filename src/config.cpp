@@ -30,6 +30,14 @@ bool load(Settings& out) {
   out.brightness = prefs.isKey("bright") ? constrain(prefs.getUChar("bright"), 10, 100) : 100;
   out.units = static_cast<Units>(prefs.isKey("units") ? prefs.getUChar("units") % 3 : 0);
   out.alerts = prefs.isKey("alerts") ? prefs.getUChar("alerts") : ALERT_DEFAULTS;
+  auto byte = [](const char* key, uint8_t fallback) { return prefs.isKey(key) ? prefs.getUChar(key) : fallback; };
+  out.theme = byte("theme", 0);
+  out.nightDim = byte("night", 0);
+  out.nightFrom = byte("nfrom", 22) % 24;
+  out.nightTo = byte("nto", 7) % 24;
+  out.sleepMinutes = byte("sleep", 0);
+  out.idleClock = byte("clock", 0);
+  out.timezone = byte("tz", 2);
   prefs.end();
   return !out.ssid.isEmpty() && !out.receiver.isEmpty() && out.hasLocation;
 }
@@ -76,6 +84,23 @@ void saveUnits(Units units) {
 void saveAlerts(uint8_t bits) {
   prefs.begin(NVS_NAMESPACE, false);
   prefs.putUChar("alerts", bits);
+  prefs.end();
+}
+
+void saveTheme(uint8_t theme) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putUChar("theme", theme);
+  prefs.end();
+}
+
+void saveScreenOptions(const Settings& s) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putUChar("night", s.nightDim);
+  prefs.putUChar("nfrom", s.nightFrom);
+  prefs.putUChar("nto", s.nightTo);
+  prefs.putUChar("sleep", s.sleepMinutes);
+  prefs.putUChar("clock", s.idleClock);
+  prefs.putUChar("tz", s.timezone);
   prefs.end();
 }
 

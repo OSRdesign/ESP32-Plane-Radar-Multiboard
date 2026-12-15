@@ -4,13 +4,15 @@
 // Colours and widget styles of the v2 design (see the canvas linked in docs/PLAN_V2.md).
 namespace theme {
 
-constexpr uint32_t BG = 0x0B1220, PANEL = 0x152036, SCOPE = 0x0E1A2F, LINE = 0x25406A, TEXT = 0xE6EDF7,
-                   MUTED = 0x93A8C6, ACCENT = 0x38D6C4, AMBER = 0xFFB648, RED = 0xFF7A7A, BLUE = 0x7FB2FF,
-                   LOW_ALT = 0xFF9F5A, STALE = 0x41567A;
+enum class Id : uint8_t { Modern, Scope, Contrast, Count };
 
+// The active palette. Change it with use(), then rebuild the screen.
+inline uint32_t BG, PANEL, SCOPE, LINE, TEXT, MUTED, ACCENT, AMBER, RED, BLUE, LOW_ALT, STALE;
+
+void use(Id id);
 inline lv_color_t color(uint32_t hex) { return lv_color_hex(hex); }
 
-// Plain dark screen background and default text.
+// Plain screen background and default text.
 void screen(lv_obj_t* scr);
 // Rounded panel with no scrolling.
 lv_obj_t* card(lv_obj_t* parent, int x, int y, int w, int h);

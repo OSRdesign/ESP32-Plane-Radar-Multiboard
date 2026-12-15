@@ -1,5 +1,6 @@
 #pragma once
 #include <lvgl.h>
+#include <time.h>
 
 #include "../core/snapshot.h"
 
@@ -25,6 +26,10 @@ enum class Page : uint8_t {
   List,
   Units,
   Alerts,
+  Themes,
+  Night,
+  TimeZones,
+  Clock,
 };
 
 // Opens a page after the current event has been handled.
@@ -48,7 +53,23 @@ void checkAlerts();  // after new data
 void dismissAlert();
 void testAlert();
 
+Page currentPage();
+
+// Backlight and clock.
+void powerSettingsChanged();  // call at boot and after changing them
+void powerTick();             // from loop()
+void wake();
+void setEpoch(uint32_t utc);
+bool localTime(tm& out);      // false until the receiver gave the time
+
+int planesInRange();          // within the radar's current range
+void trackSky();              // after new data: day figures, empty-sky clock
+
 // Page builders, used by go().
+void showThemes();
+void showNight();
+void showTimeZones();
+void showClock();
 void showUnits();
 void showAlerts();
 void showRadar();

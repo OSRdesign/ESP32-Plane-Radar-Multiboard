@@ -114,7 +114,8 @@ void fetch() {
     fail(Link::NoAnswer, status);
   } else {
     fresh.count = 0;
-    const int total = tar1090::parse(client, collect, &fresh);
+    fresh.epoch = 0;
+    const int total = tar1090::parse(client, collect, &fresh, &fresh.epoch);
     if (total < 0) {
       fail(total == tar1090::NO_MEMORY ? Link::NoMemory : Link::BadData, status);
     } else {

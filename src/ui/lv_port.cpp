@@ -12,6 +12,7 @@ namespace {
 constexpr int BUF_PIXELS = 320 * 24;
 alignas(4) uint8_t drawBuf[BUF_PIXELS * 2];
 lv_display_t* display = nullptr;
+bool (*touchFilter)(bool) = nullptr;
 
 uint32_t tick() { return millis(); }
 
@@ -26,7 +27,9 @@ void flush(lv_display_t* disp, const lv_area_t* area, uint8_t* pixels) {
 
 void readTouch(lv_indev_t*, lv_indev_data_t* data) {
   int x = 0, y = 0;
-  if (hal::touchPoint(x, y)) {
+  bool pressed = hal::touchPoint(x, y);
+  if (touchFilter) pressed = touchFilter(pressed);
+  if (pressed) {
     data->point.x = x;
     data->point.y = y;
     data->state = LV_INDEV_STATE_PRESSED;
@@ -52,6 +55,8 @@ void loop() {
   hal::update();
   lv_timer_handler();
 }
+
+void setTouchFilter(bool (*filter)(bool)) { touchFilter = filter; }
 
 void setOrientation(int n) {
   hal::setOrientation(n);

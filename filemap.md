@@ -22,6 +22,10 @@ src/ui/aircraft_pages.cpp — aircraft details and nearest-aircraft list
 src/ui/format.h — unit formatting and altitude colours
 src/ui/alerts.cpp — emergency/watched pop-up, status light, sound
 src/ui/options_pages.cpp — units and alert settings
+src/ui/display_options.cpp — theme, night/sleep/clock and time zone settings
+src/ui/power.cpp — backlight: night dimming and sleep; local time
+src/ui/clock_page.cpp — empty-sky clock and day figures
+src/ui/timezones.h — POSIX time zone presets
 src/core/units.h — unit system and alert option bits
 src/core/watchlist.h/.cpp — watched aircraft (NVS)
 src/ui/nav.cpp — page navigation and shared page helpers

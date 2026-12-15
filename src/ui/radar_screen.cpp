@@ -334,9 +334,17 @@ const Plane* findPlane(const char* hex) {
   return nullptr;
 }
 
+int planesInRange() {
+  int n = 0;
+  while (n < store.count && store.planes[n].distanceKm <= rangeKm()) ++n;
+  return n;
+}
+
 void dataChanged() {
+  setEpoch(store.epoch);
   refresh();
   checkAlerts();
+  trackSky();
 }
 
 void showRadar() {

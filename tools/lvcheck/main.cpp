@@ -139,6 +139,7 @@ void setup() {
   Serial.begin(115200);
   hal::begin();
   report("boot");
+  theme::use(theme::Id::Modern);
   ui::begin();
   ui::setOrientation(orientation);
   build();

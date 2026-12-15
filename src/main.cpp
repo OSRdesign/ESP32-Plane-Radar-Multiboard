@@ -18,6 +18,7 @@
 #include "ui/format.h"
 #include "ui/lv_port.h"
 #include "ui/screens.h"
+#include "ui/theme.h"
 
 void setup() {
   Serial.begin(115200);
@@ -30,7 +31,9 @@ void setup() {
   ui::currentUnits = s.units;
   ui::setAlertOptions(s.alerts);
   watchlist::load();
+  theme::use(static_cast<theme::Id>(s.theme));
   ui::begin();
+  ui::powerSettingsChanged();
   ui::setOrientation(s.rotation);
   if (configured) {
     ui::go(ui::Page::Radar);
@@ -45,6 +48,7 @@ void setup() {
 
 void loop() {
   ui::loop();
+  ui::powerTick();
   if (portal::active()) portal::handle();
   else if (feed::read(ui::data())) ui::dataChanged();
   delay(5);

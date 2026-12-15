@@ -99,6 +99,10 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
 - **Alerts**: a pop-up for emergency squawks (7500, 7600, 7700) and for aircraft you **Watch** from
   their details (up to 8); the CYD's light flashes when one passes overhead. Sound is off by default
   and needs a speaker on the CYD. Alerts only fire while the radar, list or details are showing.
+- **Screen → Theme**: modern dark, green scope or high contrast.
+- **Screen → Night and idle**: dim between chosen hours, sleep after 10, 30 or 60 minutes without a
+  touch, and show a clock when nothing is in range. Pick your time zone; the time itself comes from
+  the receiver.
 - **Over head** shows the nearest aircraft with a callsign within 2 km of the radar centre.
 - The data refreshes every 5 seconds. If the receiver stops answering, the last planes turn grey and
   disappear after 30 seconds. If Wi-Fi drops, the board keeps retrying.
