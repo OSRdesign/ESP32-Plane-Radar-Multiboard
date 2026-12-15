@@ -211,7 +211,11 @@ void refresh() {
   lv_label_set_text(w.status, status);
 
   const int battery = hal::batteryPercent();
-  if (battery >= 0) lv_label_set_text_fmt(w.counts, "%d aircraft\nBattery %d%%", store.total, battery);
+  // Portrait has no room below: the battery shares the line there.
+  if (battery >= 0 && hal::width() > hal::height())
+    lv_label_set_text_fmt(w.counts, "%d aircraft\nBattery %d%%", store.total, battery);
+  else if (battery >= 0)
+    lv_label_set_text_fmt(w.counts, "%d aircraft  " LV_SYMBOL_BATTERY_FULL " %d%%", store.total, battery);
   else lv_label_set_text_fmt(w.counts, "%d aircraft", store.total);
 
   refreshCard();
@@ -399,7 +403,7 @@ void showRadar() {
   w.status = theme::label(scr, sx + 12, sy, "", &lv_font_montserrat_12, theme::TEXT);
   w.counts = theme::label(scr, sx, sy + 17, "", &lv_font_montserrat_12, theme::MUTED);
 
-  w.card = land ? theme::card(scr, 234, 88, 82, 100) : theme::card(scr, 4, H - 50, W - 96, 46);
+  w.card = land ? theme::card(scr, 234, 96, 82, 92) : theme::card(scr, 4, H - 50, W - 96, 46);
   lv_obj_set_style_border_color(w.card, theme::color(theme::AMBER), 0);
   lv_obj_set_style_bg_color(w.card, theme::color(theme::LINE), LV_STATE_PRESSED);
   lv_obj_add_event_cb(w.card, onCard, LV_EVENT_CLICKED, nullptr);

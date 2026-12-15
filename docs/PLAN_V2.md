@@ -34,7 +34,7 @@ Each phase ends with every env building warning-free and a check on real hardwar
 ### 0. Hardware check
 - [x] Port panel detection (read ID 0x04), ST7789 start-up sequence and per-panel touch calibration.
 - [x] Test sketch (`tools/hwcheck`): passed on the two-USB CYD (ID 0x8181B3), all 4 rotations.
-- [ ] Same test on the one-USB CYD and the Core2.
+- [ ] Same test on the one-USB CYD. (The Core2 was checked with the full app instead.)
 - [x] Pin the `espressif32` platform version (pioarduino 55.03.39).
 
 ### 1. LVGL base
@@ -76,7 +76,8 @@ Done; all envs build, checked on the two-USB CYD.
 - [x] Flash: unused LVGL widgets disabled, HTTPClient replaced by `src/net/http`; CYD app at 75%.
 - [x] Check on the two-USB CYD (reported working).
 - [x] Build `core2`, `lvcheck_cyd`, `hwcheck_cyd`.
-- [ ] Check on Core2 and the one-USB CYD.
+- [x] Check on the Core2 (v1 settings carried over).
+- [ ] Check on the one-USB CYD.
 
 ### 4. New features (in priority order)
 1. [x] Aircraft icons along their track, trails (last 8 moved positions), colour by altitude.
