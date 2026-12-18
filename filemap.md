@@ -10,8 +10,8 @@ docs/SPEC.md — design/architecture spec
 docs/PLAN.md — task list and status
 docs/PLAN_V2.md — v2 plan (LVGL redesign, on-device setup, new features)
 docs/BOARDS.md — per-board notes and how to add a new board
-docs/images/ — README screenshots, captured from the device
-tools/screenshot/, tools/screenshot.py — screenshot firmware and capture script
+docs/images/ — README screenshots (captured from the device; jc3248-* are the JC3248W535C renders and photos of it in use)
+tools/screenshot/, tools/screenshot.py — screenshot firmware (envs shot_cyd, shot_jc3248) and capture script
 tools/package.py — release files and web flasher manifests into dist/
 web/index.html — browser flasher page
 tests/test_core.cpp — host tests (geo, emergency codes)

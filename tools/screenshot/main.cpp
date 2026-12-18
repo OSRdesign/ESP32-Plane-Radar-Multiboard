@@ -6,6 +6,7 @@
 #include <math.h>
 
 #include "hal/hal.h"
+#include "i18n/i18n.h"
 #include "ui/format.h"
 #include "ui/lv_port.h"
 #include "ui/screens.h"
@@ -83,7 +84,7 @@ void settle() {
 }
 
 // One command per line: r radar, l list, s settings, d details, o<0-3> orientation,
-// t<0-2> theme, c capture. Each answers OK.
+// t<0-2> theme, a about, g<n> language (0 English, 1 French), L language page, c capture. Each answers OK.
 void run(const String& command) {
   const char what = command[0];
   const int value = command.length() > 1 ? command.substring(1).toInt() : 0;
@@ -99,6 +100,13 @@ void run(const String& command) {
     ui::showDetails(DEMO[1].hex, ui::Page::Radar);
   } else if (what == 'o') {
     ui::setOrientation(value);
+    ui::showRadar();
+  } else if (what == 'a') {
+    ui::go(ui::Page::About);
+  } else if (what == 'L') {
+    ui::go(ui::Page::Language);
+  } else if (what == 'g') {
+    i18n::set(value);
     ui::showRadar();
   } else if (what == 't') {
     theme::use(static_cast<theme::Id>(value));

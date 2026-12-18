@@ -86,6 +86,7 @@ Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
 | Item | Value |
 |---|---|
 | PlatformIO env | `jc3248` (board `esp32-s3-devkitc-1`, flag `-DBOARD_JC3248`) |
+| Case | A 3D-printed desk case that fits this board: [Thingiverse 7182655](https://www.thingiverse.com/thing:7182655) (photos in the README) |
 | MCU | ESP32-S3-WROOM-1, 16 MB flash, 8 MB octal PSRAM (`qio_opi`) |
 | Display | 3.5" 320x480 IPS (AXS15231B) over QSPI; the app runs in landscape 480x320 by default |
 | Touch | AXS15231B capacitive, I2C address 0x3B (no calibration needed). The chip sometimes answers a read with junk (all `01`, or `FF FF FF FF FF ..`); a real reply starts with `00`. The board code ignores junk, otherwise it looks like a finger held at one spot and typing fails |

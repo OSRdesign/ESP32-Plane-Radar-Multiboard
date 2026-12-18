@@ -8,6 +8,42 @@ Guition JC3248W535C (3.5") from one PlatformIO project.
 
 ## Screenshots
 
+### In use
+
+A Guition JC3248W535C in a 3D-printed case (model: [Thingiverse 7182655](https://www.thingiverse.com/thing:7182655)),
+showing real flights over a local receiver, with the Green scope theme.
+
+| Radar with the selected aircraft | Aircraft details | Nearest aircraft |
+|---|---|---|
+| <img src="docs/images/jc3248-in-use-radar.jpg" width="300" alt="JC3248W535C showing the radar and a selected aircraft with its route and model"> | <img src="docs/images/jc3248-in-use-details.jpg" width="300" alt="JC3248W535C showing the aircraft details with route, model and operator"> | <img src="docs/images/jc3248-in-use-list.jpg" width="300" alt="JC3248W535C showing the list of nearest aircraft with their routes"> |
+
+The card on the radar and the details page show the route (airports), the aircraft model and the operator; the
+list shows each aircraft's route. The details page also has a **Photo** button (photographer credit and a QR code
+to the full-size picture, from Planespotters.net).
+
+<img src="docs/images/jc3248-case-back.jpg" width="420" alt="Back of the 3D-printed case with the SD card slot">
+
+### Screens (JC3248W535C, 480x320)
+
+| Radar | Aircraft details | List |
+|---|---|---|
+| <img src="docs/images/jc3248-radar.png" width="300" alt="Radar screen"> | <img src="docs/images/jc3248-details.png" width="300" alt="Aircraft details"> | <img src="docs/images/jc3248-list.png" width="300" alt="Nearest aircraft list"> |
+
+| Settings | Green scope theme | Portrait |
+|---|---|---|
+| <img src="docs/images/jc3248-settings.png" width="300" alt="Settings"> | <img src="docs/images/jc3248-radar-green.png" width="300" alt="Green scope theme"> | <img src="docs/images/jc3248-radar-portrait.png" width="200" alt="Radar in portrait"> |
+
+Languages: English and French (Settings > About > Language), here in French.
+
+| Radar | Aircraft details | Settings |
+|---|---|---|
+| <img src="docs/images/jc3248-radar-fr.png" width="300" alt="Radar screen in French"> | <img src="docs/images/jc3248-details-fr.png" width="300" alt="Aircraft details in French"> | <img src="docs/images/jc3248-settings-fr.png" width="300" alt="Settings in French"> |
+
+These screens are drawn by the real firmware with made-up aircraft, so the route, model and photo lookups
+(which need the network) are not in them; the photos above show those.
+
+### Screens (CYD, 320x240)
+
 | Radar | Aircraft details | List |
 |---|---|---|
 | <img src="docs/images/radar.png" width="260" alt="Radar screen"> | <img src="docs/images/details.png" width="260" alt="Aircraft details"> | <img src="docs/images/list.png" width="260" alt="Nearest aircraft list"> |
@@ -16,7 +52,7 @@ Guition JC3248W535C (3.5") from one PlatformIO project.
 |---|---|---|
 | <img src="docs/images/settings.png" width="260" alt="Settings"> | <img src="docs/images/radar-green.png" width="260" alt="Green scope theme"> | <img src="docs/images/radar-portrait.png" width="195" alt="Radar in portrait"> |
 
-Screens captured from a two-USB CYD with made-up aircraft.
+Captured from a two-USB CYD with made-up aircraft (the CYD has no online lookups and stays in English).
 
 ## Features
 
@@ -175,9 +211,13 @@ g++ -std=gnu++17 -Isrc tests/test_core.cpp src/geo.cpp -o test_core && ./test_co
 pio run -e cyd -e cyd_invert -e core2 -e jc3248 && python tools/package.py
 # new screenshots (then flash the normal firmware again)
 pio run -e shot_cyd -t upload && python tools/screenshot.py <port>
+pio run -e shot_jc3248   # flash it with tools/flash_app_jc3248.sh, then:
+python tools/screenshot.py <port> jc3248
+# translations: list what is missing in each language
+python tools/check_i18n.py
 ```
 
-Pushing a tag such as `v2.0.0` builds, tests, creates the release and publishes the web flasher.
+Pushing a tag such as `v2.1.0` builds, tests, creates the release and publishes the web flasher.
 Set `FIRMWARE_VERSION` in `src/version.h` to match.
 
 ## Credits
@@ -188,6 +228,8 @@ Built with [LovyanGFX](https://github.com/lovyan03/LovyanGFX),
 [LVGL](https://lvgl.io/),
 [ArduinoJson](https://arduinojson.org/) and
 [stb_image](https://github.com/nothings/stb) (public domain, decodes the photos).
+The case in the photos is the 3D-printed model [Thingiverse 7182655](https://www.thingiverse.com/thing:7182655)
+(see that page for its designer and licence).
 Routes and aircraft data: [adsbdb.com](https://www.adsbdb.com). Photos:
 [Planespotters.net](https://www.planespotters.net), each by its photographer. The text font is
 Montserrat (SIL Open Font License); its accented letters were generated with

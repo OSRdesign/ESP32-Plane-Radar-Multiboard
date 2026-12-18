@@ -3,6 +3,9 @@
     pio run -e shot_cyd -t upload --upload-port COM5
     python tools/screenshot.py COM5            # needs pyserial and Pillow
 
+JC3248W535C (480x320, pictures named jc3248-*.png, one pixel per pixel, English and French):
+    pio run -e shot_jc3248 ; flash it ; python tools/screenshot.py COM36 jc3248
+
 Pictures go to docs/images/. Flash the normal firmware again afterwards.
 """
 import pathlib
@@ -24,6 +27,22 @@ SHOTS = [
     ("radar-green", ["t1"]),
     ("radar-contrast", ["t2"]),
     ("radar-portrait", ["t0", "o1"]),
+]
+
+
+# No About page here: it shows the saved Wi-Fi name and receiver address.
+JC3248 = [
+    ("radar", ["g0", "t0", "o0", "r"]),
+    ("details", ["d"]),
+    ("list", ["l"]),
+    ("settings", ["s"]),
+    ("language", ["L"]),
+    ("radar-green", ["t1"]),
+    ("radar-portrait", ["t0", "o1"]),
+    ("radar-fr", ["o0", "g1", "r"]),
+    ("details-fr", ["d"]),
+    ("list-fr", ["l"]),
+    ("settings-fr", ["s"]),
 ]
 
 
@@ -72,8 +91,13 @@ def capture(port):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
+    shots, scale, prefix = SHOTS, SCALE, ""
+    if len(sys.argv) == 3:
+        if sys.argv[2] != "jc3248":
+            sys.exit(__doc__)
+        shots, scale, prefix = JC3248, 1, "jc3248-"
     port = serial.Serial()
     port.port, port.baudrate, port.timeout = sys.argv[1], 921600, 5
     port.dtr = port.rts = False
@@ -81,14 +105,17 @@ def main():
     port.rts = True  # restart the board
     time.sleep(0.15)
     port.rts = False
-    wait_for(port, "READY")
+    try:
+        wait_for(port, "READY", 4)
+    except RuntimeError:  # boards on native USB do not reset here: it is already running
+        port.reset_input_buffer()
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, commands in SHOTS:
+    for name, commands in shots:
         for text in commands:
             command(port, text)
         picture = capture(port)
-        picture = picture.resize((picture.width * SCALE, picture.height * SCALE), Image.NEAREST)
-        picture.save(OUT / f"{name}.png")
+        picture = picture.resize((picture.width * scale, picture.height * scale), Image.NEAREST)
+        picture.save(OUT / f"{prefix}{name}.png")
         print("saved", name)
 
 
