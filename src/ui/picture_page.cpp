@@ -4,6 +4,7 @@
 #include "../config.h"
 #include "../hal/hal.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 
 // Panel gamma and voltage presets, tried live: panels differ from board to board.
@@ -46,8 +47,8 @@ void showPicture(bool entering) {
   }
   lv_obj_t* scr = newScreen();
   const int W = hal::width(), H = hal::height();
-  header(scr, "Picture", [](lv_event_t*) { leave(); });
-  lv_obj_t* save = primary(theme::button(scr, W - 78, 4, 72, 30, "Save", [](lv_event_t*) {
+  header(scr, TR("Picture"), [](lv_event_t*) { leave(); });
+  lv_obj_t* save = primary(theme::button(scr, W - 78, 4, 72, 30, TR("Save"), [](lv_event_t*) {
     saved = current;
     config::savePicture(saved);
     go(Page::Display);
@@ -72,7 +73,7 @@ void showPicture(bool entering) {
     lv_obj_set_style_border_width(b, i == current ? 2 : 0, 0);
     lv_obj_set_style_border_color(b, theme::color(theme::ACCENT), 0);
   }
-  note = paragraph(scr, H - 20, "Pick the darkest black that keeps the greys apart", &lv_font_montserrat_10,
+  note = paragraph(scr, H - 20, TR("Pick the darkest black that keeps the greys apart"), theme::font(10),
                    theme::MUTED);
   showScreen(scr);
   every(scr, 500, [](lv_timer_t* timer) {

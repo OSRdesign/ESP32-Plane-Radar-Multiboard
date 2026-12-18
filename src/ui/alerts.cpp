@@ -6,6 +6,7 @@
 #include "../hal/hal.h"
 #include "format.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 
 namespace ui {
@@ -73,25 +74,28 @@ void show(const Plane& p, Kind kind) {
   const bool emergency = kind == Kind::Emergency;
   const uint32_t tint = emergency ? theme::RED : theme::BLUE;
   const int W = hal::width(), H = hal::height();
-  popup = theme::card(lv_layer_top(), (W - 224) / 2, (H - 148) / 2, 224, 148);
+  // Wider where the text is larger, but never wider than the screen.
+  const int wanted = 224 * theme::lineHeight(theme::font(10)) / 11;  // 224 on 320x240
+  const int popupW = wanted < W - 12 ? wanted : W - 12;
+  popup = theme::card(lv_layer_top(), (W - popupW) / 2, (H - 148) / 2, popupW, 148);
   lv_obj_set_style_border_color(popup, theme::color(tint), 0);
   lv_obj_set_style_border_width(popup, 2, 0);
   lv_obj_set_style_text_color(popup, theme::color(theme::TEXT), 0);
-  lv_obj_set_style_text_font(popup, &lv_font_montserrat_12, 0);
+  lv_obj_set_style_text_font(popup, theme::font(12), 0);
 
   char text[40];
-  if (emergency) snprintf(text, sizeof(text), "EMERGENCY  -  SQUAWK %s", p.squawk);
-  else snprintf(text, sizeof(text), "WATCHED AIRCRAFT");
-  theme::label(popup, 12, 10, text, &lv_font_montserrat_10, tint);
-  theme::label(popup, 12, 30, p.label, &lv_font_montserrat_24, theme::TEXT);
+  if (emergency) snprintf(text, sizeof(text), TR("EMERGENCY  -  SQUAWK %s"), p.squawk);
+  else snprintf(text, sizeof(text), "%s", TR("WATCHED AIRCRAFT"));
+  theme::label(popup, 12, 10, text, theme::font(10), tint);
+  theme::label(popup, 12, 30, p.label, theme::font(24), theme::TEXT);
   char altitude[16], distance[16];
   formatAltitude(altitude, sizeof(altitude), p.altitudeFt);
   formatDistance(distance, sizeof(distance), p.distanceKm);
   snprintf(text, sizeof(text), "%s  -  %s %s", altitude, distance, compassPoint(p.bearingDeg));
-  theme::label(popup, 12, 64, text, &lv_font_montserrat_12, theme::MUTED);
+  theme::label(popup, 12, 64, text, theme::font(12), theme::MUTED);
 
   strlcpy(popupHex, p.hex, sizeof(popupHex));
-  lv_obj_t* view = theme::button(popup, 12, 94, 100, 40, "Show", [](lv_event_t*) {
+  lv_obj_t* view = theme::button(popup, 12, 94, 100, 40, TR("Show"), [](lv_event_t*) {
     char hex[8];
     strlcpy(hex, popupHex, sizeof(hex));
     dismissAlert();
@@ -99,7 +103,7 @@ void show(const Plane& p, Kind kind) {
   });
   lv_obj_set_style_bg_color(view, theme::color(tint), 0);
   lv_obj_set_style_text_color(view, theme::color(theme::BG), 0);
-  lv_obj_t* close = theme::button(popup, 120, 94, 90, 40, "Dismiss", [](lv_event_t*) { dismissAlert(); });
+  lv_obj_t* close = theme::button(popup, 120, 94, 90, 40, TR("Dismiss"), [](lv_event_t*) { dismissAlert(); });
   lv_obj_set_style_bg_color(close, theme::color(theme::LINE), 0);
 
   expiry = lv_timer_create([](lv_timer_t*) { dismissAlert(); }, POPUP_MS, nullptr);
@@ -137,6 +141,7 @@ void checkAlerts() {
   bool overhead = false;
   for (int i = 0; i < s.count; ++i) {
     const Plane& p = s.planes[i];
+    if (p.distanceKm > MAX_RANGE_KM) continue;  // listed, but too far away to raise an alert
     if (isEmergency(p.squawk) && isNew(p.hex, Kind::Emergency)) emergency = &p;
     if (watchlist::contains(p.hex) && isNew(p.hex, Kind::Watched)) watched = &p;
     if (p.distanceKm <= OVERHEAD_KM && isNew(p.hex, Kind::Overhead)) overhead = true;

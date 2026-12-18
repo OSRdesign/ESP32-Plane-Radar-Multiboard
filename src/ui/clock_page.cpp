@@ -7,6 +7,7 @@
 #include "../hal/hal.h"
 #include "format.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 
 // Empty-sky screen and the day's figures.
@@ -43,17 +44,17 @@ void record(const Snapshot& s) {
 }
 
 void refreshClock(lv_timer_t*) {
-  static const char* const DAYS[] = {"Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"};
-  static const char* const MONTHS[] = {"January", "February", "March",     "April",   "May",      "June",
-                                       "July",    "August",   "September", "October", "November", "December"};
+  static const char* const DAYS[] = {N_("Sunday"), N_("Monday"), N_("Tuesday"), N_("Wednesday"), N_("Thursday"), N_("Friday"), N_("Saturday")};
+  static const char* const MONTHS[] = {N_("January"), N_("February"), N_("March"),     N_("April"),   N_("May"),      N_("June"),
+                                       N_("July"),    N_("August"),   N_("September"), N_("October"), N_("November"), N_("December")};
   tm now;
   if (localTime(now)) {
     lv_label_set_text_fmt(timeLabel, "%02d:%02d", now.tm_hour, now.tm_min);
-    lv_label_set_text_fmt(dateLabel, "%s %d %s", DAYS[now.tm_wday], now.tm_mday, MONTHS[now.tm_mon]);
+    lv_label_set_text_fmt(dateLabel, "%s %d %s", TR(DAYS[now.tm_wday]), now.tm_mday, TR(MONTHS[now.tm_mon]));
   }
   char closest[16] = "-";
   if (closestKm >= 0) formatDistance(closest, sizeof(closest), closestKm);
-  lv_label_set_text_fmt(stats, "Today: %d%s aircraft, closest %s", seenCount, seenCount == MAX_DAY ? "+" : "",
+  lv_label_set_text_fmt(stats, TR("Today: %d%s aircraft, closest %s"), seenCount, seenCount == MAX_DAY ? "+" : "",
                         closest);
 }
 
@@ -86,9 +87,9 @@ void showClock() {
   lv_obj_t* scr = newScreen();
   const int H = hal::height();
   timeLabel = paragraph(scr, H / 2 - 62, "--:--", &lv_font_montserrat_48, theme::TEXT);
-  dateLabel = paragraph(scr, H / 2 - 4, "", &lv_font_montserrat_14, theme::MUTED);
-  paragraph(scr, H / 2 + 28, "No aircraft in range", &lv_font_montserrat_12, theme::ACCENT);
-  stats = paragraph(scr, H - 24, "", &lv_font_montserrat_10, theme::MUTED);
+  dateLabel = paragraph(scr, H / 2 - 4, "", theme::font(14), theme::MUTED);
+  paragraph(scr, H / 2 + 28, TR("No aircraft in range"), theme::font(12), theme::ACCENT);
+  stats = paragraph(scr, H - 24, "", theme::font(10), theme::MUTED);
   lv_obj_add_flag(scr, LV_OBJ_FLAG_CLICKABLE);
   lv_obj_add_event_cb(
       scr,

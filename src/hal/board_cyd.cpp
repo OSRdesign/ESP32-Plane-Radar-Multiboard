@@ -1,6 +1,9 @@
 #ifdef BOARD_CYD
 #include "hal.h"
 
+#include <SD.h>
+#include <SPI.h>
+
 // ESP32-2432S028 ("CYD"). Display on HSPI (SPI2_HOST), touch on software SPI (leaves VSPI to the SD slot).
 // Two hardware versions share the pins; the panel is detected from its ID at boot:
 //   one USB port    ILI9341
@@ -209,9 +212,21 @@ void begin() {
 }
 void update() {}
 const char* panelName() { return isSt7789 ? "ST7789" : "ILI9341"; }
-lgfx::LGFX_Device& display() { return lcd; }
+lgfx::LovyanGFX& display() { return lcd; }
+void present() {}
 int width() { return lcd.width(); }
 int height() { return lcd.height(); }
+fs::FS* storage() {
+  // The SD slot sits on VSPI (the display uses HSPI, the touch chip software SPI).
+  static bool tried = false, ok = false;
+  static SPIClass sdSpi(VSPI);
+  if (!tried) {
+    tried = true;
+    sdSpi.begin(18, 19, 23, 5);  // SCK, MISO, MOSI, CS
+    ok = SD.begin(5, sdSpi, 20000000);
+  }
+  return ok ? &SD : nullptr;
+}
 int batteryPercent() { return -1; }
 bool touchDown() {
   lgfx::touch_point_t raw;

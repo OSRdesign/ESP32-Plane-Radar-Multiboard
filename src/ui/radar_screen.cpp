@@ -4,14 +4,16 @@
 #include <string.h>
 
 #include "../hal/hal.h"
+#include "../net/lookup.h"
 #include "format.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 
 namespace ui {
 namespace {
 
-constexpr int R = 112;
+int R = 112;  // scope radius in pixels; build() sizes it to the screen (112 on 320x240)
 constexpr uint32_t HOLD_MENU_MS = 5000;
 // In the chosen distance unit; all stay within MAX_RANGE_KM.
 constexpr int RANGES[3][4] = {{10, 25, 50, 100}, {5, 10, 25, 50}, {5, 15, 30, 60}};
@@ -19,6 +21,7 @@ constexpr int TAP_RADIUS = 18;  // how close a tap must be to pick an aircraft
 
 Snapshot store;
 char selected[8] = "";
+int infoTop = 0, infoLine = 0;  // where the card's text lines start, and their height
 char overheadHex[8] = "";
 int rangeIndex = 0;
 uint32_t pressMs = 0;
@@ -34,6 +37,7 @@ struct Widgets {
   lv_obj_t* cardTitle;
   lv_obj_t* cardName;
   lv_obj_t* cardInfo;
+  lv_obj_t* cardModel;  // maker and model, large screens only
   lv_obj_t* banner;
   lv_obj_t* bannerTitle;
   lv_obj_t* bannerText;
@@ -134,7 +138,7 @@ void drawPlanes(lv_event_t* e) {
 
     if (labels >= 10) continue;
     lv_point_t size;
-    lv_text_get_size(&size, p.label, &lv_font_montserrat_10, 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+    lv_text_get_size(&size, p.label, theme::font(10), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
     lv_area_t a;
     a.x1 = static_cast<int32_t>(x) + 9;
     if (a.x1 + size.x > box.x2) a.x1 = static_cast<int32_t>(x) - 9 - size.x;
@@ -151,7 +155,7 @@ void drawPlanes(lv_event_t* e) {
     lv_draw_label_dsc_init(&text);
     text.text = p.label;
     text.text_local = 1;
-    text.font = &lv_font_montserrat_10;
+    text.font = theme::font(10);
     text.color = theme::color(store.link == Link::Online ? (isSelected ? theme::AMBER : theme::TEXT) : theme::STALE);
     lv_draw_label(layer, &text, &a);
   }
@@ -180,23 +184,46 @@ void refreshCard() {
   strlcpy(overheadHex, over ? over->hex : "", sizeof(overheadHex));
 
   const Plane* shown = p ? p : over;
-  lv_label_set_text(w.cardTitle, p ? "Selected  " LV_SYMBOL_RIGHT : "Over head");
+  lv_label_set_text(w.cardTitle, p ? (String(TR("Selected")) + "  " LV_SYMBOL_RIGHT).c_str() : TR("Over head"));
   lv_label_set_text(w.cardName, shown ? shown->label : "---");
   lv_obj_set_style_border_width(w.card, shown ? 1 : 0, 0);
   if (!shown) {
     lv_label_set_text(w.cardInfo, "");
+    lv_label_set_text(w.cardModel, "");
     return;
   }
-  char distance[16], altitude[16];
+  char distance[16], altitude[16], text[96];
+  int lines = 2;
   formatDistance(distance, sizeof(distance), shown->distanceKm);
   formatAltitude(altitude, sizeof(altitude), shown->altitudeFt);
   if (land && p) {
     char speed[16];
     formatSpeed(speed, sizeof(speed), shown->speedKt);
-    lv_label_set_text_fmt(w.cardInfo, "%s\n%s\n%s %s", altitude, speed, distance, compassPoint(shown->bearingDeg));
+    snprintf(text, sizeof(text), "%s\n%s\n%s %s", altitude, speed, distance, compassPoint(shown->bearingDeg));
+    lines = 3;
   } else {
-    lv_label_set_text_fmt(w.cardInfo, "%s\n%s", altitude, distance);
+    snprintf(text, sizeof(text), "%s\n%s", altitude, distance);
   }
+  // Route and aircraft model from the online lookup, where the card has room for them.
+  lv_label_set_text(w.cardModel, "");
+  if (theme::roomy()) {
+    lookup::Brief b;
+    if (!lookup::brief(shown->hex, b)) {  // not prefetched yet: ask for it now
+      lookup::request(shown->hex, shown->hasCallsign ? shown->label : "", shown->reg, utcNow());
+      b.route = lookup::Part::Idle;
+    }
+    if (b.route == lookup::Part::Found) {
+      const size_t n = strlen(text);
+      snprintf(text + n, sizeof(text) - n, "\n%s " LV_SYMBOL_RIGHT " %s", b.originCode, b.destCode);
+      ++lines;
+    }
+    if (b.route != lookup::Part::Idle && b.model[0]) {
+      if (b.manufacturer[0]) lv_label_set_text_fmt(w.cardModel, "%s %s", b.manufacturer, b.model);
+      else lv_label_set_text(w.cardModel, b.model);
+      lv_obj_set_y(w.cardModel, infoTop + lines * infoLine + 2);
+    }
+  }
+  lv_label_set_text(w.cardInfo, text);
 }
 
 void refresh() {
@@ -205,18 +232,21 @@ void refresh() {
 
   const bool online = store.link == Link::Online;
   lv_obj_set_style_bg_color(w.dot, theme::color(online ? theme::ACCENT : theme::RED), 0);
-  const char* status = "Offline";
-  if (online) status = "Online";
-  else if (store.link == Link::Connecting || store.link == Link::Starting) status = "Starting";
+  const char* status = TR("Offline");
+  if (online) status = TR("Online");
+  else if (store.link == Link::Connecting || store.link == Link::Starting) status = TR("Starting");
   lv_label_set_text(w.status, status);
 
   const int battery = hal::batteryPercent();
   // Portrait has no room below: the battery shares the line there.
   if (battery >= 0 && hal::width() > hal::height())
-    lv_label_set_text_fmt(w.counts, "%d aircraft\nBattery %d%%", store.total, battery);
-  else if (battery >= 0)
-    lv_label_set_text_fmt(w.counts, "%d aircraft  " LV_SYMBOL_BATTERY_FULL " %d%%", store.total, battery);
-  else lv_label_set_text_fmt(w.counts, "%d aircraft", store.total);
+    lv_label_set_text_fmt(w.counts, TR("%d aircraft\nBattery %d%%"), store.count, battery);
+  else if (battery >= 0) {
+    char planes[40];
+    snprintf(planes, sizeof(planes), TR("%d aircraft"), store.count);
+    lv_label_set_text_fmt(w.counts, "%s  " LV_SYMBOL_BATTERY_FULL " %d%%", planes, battery);
+  }
+  else lv_label_set_text_fmt(w.counts, TR("%d aircraft"), store.count);
 
   refreshCard();
 
@@ -224,24 +254,24 @@ void refresh() {
   char text[64] = "";
   switch (store.link) {
     case Link::Connecting:
-      title = "Connecting to Wi-Fi...";
-      if (store.attempt > 1) snprintf(text, sizeof(text), "Attempt %d", store.attempt);
+      title = TR("Connecting to Wi-Fi...");
+      if (store.attempt > 1) snprintf(text, sizeof(text), TR("Attempt %d"), store.attempt);
       break;
     case Link::WifiLost:
-      title = "Wi-Fi lost, reconnecting";
-      snprintf(text, sizeof(text), "Attempt %d", store.attempt);
+      title = TR("Wi-Fi lost, reconnecting");
+      snprintf(text, sizeof(text), TR("Attempt %d"), store.attempt);
       break;
     case Link::NoAnswer:
-      title = "Receiver not answering";
-      if (store.httpStatus > 0) snprintf(text, sizeof(text), "HTTP error %d", store.httpStatus);
-      else snprintf(text, sizeof(text), "Check the receiver address");
+      title = TR("Receiver not answering");
+      if (store.httpStatus > 0) snprintf(text, sizeof(text), TR("HTTP error %d"), store.httpStatus);
+      else snprintf(text, sizeof(text), TR("Check the receiver address"));
       break;
     case Link::BadData:
-      title = "Unreadable data";
-      snprintf(text, sizeof(text), "Is it a tar1090 receiver?");
+      title = TR("Unreadable data");
+      snprintf(text, sizeof(text), TR("Is it a tar1090 receiver?"));
       break;
     case Link::NoMemory:
-      title = "Out of memory";
+      title = TR("Out of memory");
       break;
     default:
       break;
@@ -280,7 +310,7 @@ const Plane* planeAt(const lv_point_t& tap) {
   return best;
 }
 
-// Tap an aircraft: select it. Tap elsewhere: drop the selection, else next range.
+// Tap an aircraft: select it. Tap elsewhere: drop the selection. The range changes only from the range pill.
 // Hold 5 s and release: settings.
 void onScreenTouch(lv_event_t* e) {
   if (lv_event_get_code(e) == LV_EVENT_PRESSED) {
@@ -299,8 +329,6 @@ void onScreenTouch(lv_event_t* e) {
   } else if (selected[0]) {
     selected[0] = '\0';
     refresh();
-  } else {
-    cycleRange();
   }
 }
 
@@ -344,8 +372,23 @@ int planesInRange() {
   return n;
 }
 
+// Looks up route and aircraft of every plane in sight in the background, nearest first.
+void prefetchNearby() {
+  if (store.link != Link::Online) return;
+  lookup::Target t[MAX_PLANES];
+  int n = 0;
+  for (int i = 0; i < store.count && n < MAX_PLANES; ++i, ++n) {
+    const Plane& p = store.planes[i];
+    strlcpy(t[n].hex, p.hex, sizeof(t[n].hex));
+    strlcpy(t[n].callsign, p.hasCallsign ? p.label : "", sizeof(t[n].callsign));
+    strlcpy(t[n].reg, p.reg, sizeof(t[n].reg));
+  }
+  lookup::prefetch(t, n, utcNow());
+}
+
 void dataChanged() {
   setEpoch(store.epoch);
+  prefetchNearby();
   refresh();
   checkAlerts();
   trackSky();
@@ -362,7 +405,11 @@ void showRadar() {
 
   const int W = hal::width(), H = hal::height();
   const bool land = W > H;
-  const int cx = land ? 118 : W / 2, cy = land ? H / 2 : 152;
+  // Designed on 320x240 / 240x320. The scope grows with the screen and the landscape side column takes
+  // the rest, which gives the original numbers on those sizes (R 112, centre x 118, column x 234 / 82 wide).
+  R = ((land ? H : W) - 16) / 2;
+  const int cx = land ? R + 6 : W / 2, cy = land ? H / 2 : 152 + (H - 320) / 2;
+  const int colX = cx + R + 4, colW = W - colX - 4;
 
   for (int ring : {R, R * 2 / 3, R / 3}) {
     lv_obj_t* c = theme::card(scr, cx - ring, cy - ring, ring * 2, ring * 2);
@@ -379,10 +426,15 @@ void showRadar() {
     lv_obj_set_style_radius(l, 0, 0);
     lv_obj_remove_flag(l, LV_OBJ_FLAG_CLICKABLE);
   }
-  theme::label(scr, cx + 3, cy - R + 3, "N", &lv_font_montserrat_10, theme::MUTED);
-  theme::label(scr, cx + 3, cy + R - 14, "S", &lv_font_montserrat_10, theme::MUTED);
-  theme::label(scr, cx + R - 11, cy - 13, "E", &lv_font_montserrat_10, theme::MUTED);
-  theme::label(scr, cx - R + 4, cy - 13, "W", &lv_font_montserrat_10, theme::MUTED);
+  // Font sizes and the offsets that depend on them come from theme::font(); on 320x240 they are the old ones.
+  const lv_font_t* small = theme::font(10);
+  const lv_font_t* medium = theme::font(12);
+  const lv_font_t* large = theme::font(14);
+  const int smallH = theme::lineHeight(small), mediumH = theme::lineHeight(medium);
+  theme::label(scr, cx + 3, cy - R + 3, "N", small, theme::MUTED);
+  theme::label(scr, cx + 3, cy + R - (smallH + 3), "S", small, theme::MUTED);
+  theme::label(scr, cx + R - smallH, cy - (smallH + 2), "E", small, theme::MUTED);
+  theme::label(scr, cx - R + 4, cy - (smallH + 2), "W", small, theme::MUTED);
   lv_obj_t* centre = theme::card(scr, cx - 3, cy - 3, 6, 6);
   lv_obj_set_style_bg_color(centre, theme::color(theme::TEXT), 0);
   lv_obj_set_style_radius(centre, LV_RADIUS_CIRCLE, 0);
@@ -392,42 +444,60 @@ void showRadar() {
   lv_obj_add_event_cb(w.planes, drawPlanes, LV_EVENT_DRAW_MAIN, nullptr);
 
   // Range, status, aircraft card and buttons: right column, or above and below in portrait.
-  const int bx = land ? 236 : W - 76;
-  w.range = theme::button(scr, bx, land ? 6 : 4, land ? 78 : 70, 30, rangeText(), [](lv_event_t*) { cycleRange(); });
+  const int bx = land ? colX + 2 : W - 76;
+  w.range = theme::button(scr, bx, land ? 6 : 4, land ? colW - 4 : 70, 30, rangeText(), [](lv_event_t*) { cycleRange(); });
   lv_obj_set_style_text_color(w.range, theme::color(theme::AMBER), 0);
-  lv_obj_set_style_text_font(w.range, &lv_font_montserrat_14, 0);
+  lv_obj_set_style_text_font(w.range, large, 0);
 
-  const int sx = land ? 238 : 10, sy = land ? 46 : 6;
-  w.dot = theme::card(scr, sx, sy + 3, 8, 8);
+  const int sx = land ? colX + 4 : 10, sy = land ? 46 : 6;
+  w.dot = theme::card(scr, sx, sy + (mediumH - 8) / 2, 8, 8);
   lv_obj_set_style_radius(w.dot, LV_RADIUS_CIRCLE, 0);
-  w.status = theme::label(scr, sx + 12, sy, "", &lv_font_montserrat_12, theme::TEXT);
-  w.counts = theme::label(scr, sx, sy + 17, "", &lv_font_montserrat_12, theme::MUTED);
+  w.status = theme::label(scr, sx + 12, sy, "", medium, theme::TEXT);
+  w.counts = theme::label(scr, sx, sy + mediumH + 2, "", medium, theme::MUTED);
 
-  w.card = land ? theme::card(scr, 234, 96, 82, 92) : theme::card(scr, 4, H - 50, W - 96, 46);
+  // Landscape card fills the column; the portrait one is 46 px high, or taller when the text needs it.
+  const int nameFontH = theme::lineHeight(land ? large : medium);
+  const int cardNameY = land ? 4 + smallH + 5 : 4 + smallH + 7;
+  // Landscape: below the status and the two-line count (y 96 on 320x240), down to just above the buttons.
+  const int statusEnd = sy + 3 * mediumH + 5;
+  const int cardY = statusEnd > 96 ? statusEnd : 96;
+  int portraitH = cardNameY + nameFontH + 4 > 46 ? cardNameY + nameFontH + 4 : 46;
+  if (theme::roomy() && 12 + 4 * smallH + 8 > portraitH) portraitH = 12 + 4 * smallH + 8;  // room for route and model
+  const int cardH = land ? H - 52 - cardY : portraitH;
+  w.card = land ? theme::card(scr, colX, cardY, colW, cardH) : theme::card(scr, 4, H - 4 - cardH, W - 96, cardH);
   lv_obj_set_style_border_color(w.card, theme::color(theme::AMBER), 0);
   lv_obj_set_style_bg_color(w.card, theme::color(theme::LINE), LV_STATE_PRESSED);
   lv_obj_add_event_cb(w.card, onCard, LV_EVENT_CLICKED, nullptr);
-  w.cardTitle = theme::label(w.card, 6, 4, "", &lv_font_montserrat_10, theme::MUTED);
-  w.cardName = theme::label(w.card, 6, land ? 20 : 22, "---", land ? &lv_font_montserrat_14 : &lv_font_montserrat_12,
-                            theme::AMBER);
-  w.cardInfo = theme::label(w.card, land ? 6 : 80, land ? 42 : 12, "", &lv_font_montserrat_10, theme::TEXT);
+  w.cardTitle = theme::label(w.card, 6, 4, "", small, theme::MUTED);
+  w.cardName = theme::label(w.card, 6, cardNameY, "---", land ? large : medium, theme::AMBER);
+  w.cardInfo = theme::label(w.card, land ? 6 : 80 * smallH / 11, land ? cardNameY + nameFontH + 6 : 12, "", small,
+                            theme::TEXT);
+
+  infoTop = land ? cardNameY + nameFontH + 6 : 12;
+  infoLine = smallH;
+  w.cardModel = theme::label(w.card, 6, infoTop, "", small, theme::MUTED);
+  lv_obj_set_width(w.cardModel, (land ? colW : W - 96) - 12);
+  lv_label_set_long_mode(w.cardModel, LV_LABEL_LONG_DOT);
 
   lv_event_cb_t list = [](lv_event_t*) { go(Page::List); };
   lv_event_cb_t menu = [](lv_event_t*) { go(Page::Settings); };
   if (land) {
-    theme::button(scr, 234, 194, 39, 42, LV_SYMBOL_LIST, list);
-    theme::button(scr, 277, 194, 39, 42, LV_SYMBOL_SETTINGS, menu);
+    const int bw = (colW - 4) / 2;
+    theme::button(scr, colX, H - 46, bw, 42, LV_SYMBOL_LIST, list);
+    theme::button(scr, colX + bw + 4, H - 46, bw, 42, LV_SYMBOL_SETTINGS, menu);
   } else {
     theme::button(scr, W - 88, H - 50, 40, 46, LV_SYMBOL_LIST, list);
     theme::button(scr, W - 44, H - 50, 40, 46, LV_SYMBOL_SETTINGS, menu);
   }
 
-  w.banner = theme::card(scr, cx - 108, cy + 24, 216, 46);
+  const int bannerTextY = 7 + mediumH + 3;
+  const int bannerW = 216 * smallH / 11 < W - 8 ? 216 * smallH / 11 : W - 8;
+  w.banner = theme::card(scr, cx - bannerW / 2, cy + 24, bannerW, bannerTextY + smallH + 10);
   lv_obj_set_style_border_color(w.banner, theme::color(theme::AMBER), 0);
   lv_obj_set_style_border_width(w.banner, 1, 0);
   lv_obj_remove_flag(w.banner, LV_OBJ_FLAG_CLICKABLE);
-  w.bannerTitle = theme::label(w.banner, 10, 7, "", &lv_font_montserrat_12, theme::AMBER);
-  w.bannerText = theme::label(w.banner, 10, 25, "", &lv_font_montserrat_10, theme::MUTED);
+  w.bannerTitle = theme::label(w.banner, 10, 7, "", medium, theme::AMBER);
+  w.bannerText = theme::label(w.banner, 10, bannerTextY, "", small, theme::MUTED);
 
   refresh();
   lv_screen_load(scr);

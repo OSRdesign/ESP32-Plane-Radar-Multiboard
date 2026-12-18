@@ -44,8 +44,9 @@ bool important(const char* squawk, const char* hex) { return isEmergency(squawk)
 void collect(const Aircraft& a, void* context) {
   Snapshot& s = *static_cast<Snapshot*>(context);
   if (a.seenPosSec > STALE_POSITION_SEC) return;
+  // No distance limit here: the list shows every aircraft with a position. The radar itself only draws
+  // what is inside the range the user picked (never beyond MAX_RANGE_KM).
   const float d = haversineKm(cfg.lat, cfg.lon, a.lat, a.lon);
-  if (d > MAX_RANGE_KM) return;
   int i = s.count;
   if (i == MAX_PLANES) {
     int drop = i - 1;
@@ -84,9 +85,12 @@ TrailPoint position(const Plane& p) {
 void extendTrails(Snapshot& next, const Snapshot& previous) {
   for (int i = 0; i < next.count; ++i) {
     Plane& p = next.planes[i];
+    p.trailCount = 0;
+    if (p.distanceKm > MAX_RANGE_KM) continue;  // never drawn, and the trail units only reach about 327 km
     for (int k = 0; k < previous.count; ++k) {
       const Plane& old = previous.planes[k];
       if (strcmp(old.hex, p.hex) != 0) continue;
+      if (old.distanceKm > MAX_RANGE_KM) break;
       const TrailPoint was = position(old), now = position(p);
       // The trail starts at the last point left far enough behind.
       const TrailPoint last = old.trailCount ? old.trail[0] : was;

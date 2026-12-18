@@ -4,8 +4,10 @@
 #include "../hal/hal.h"
 #include "../net/discover.h"
 #include "../net/feed.h"
+#include "../net/lookup.h"
 #include "../net/ota.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 
 namespace ui {
@@ -27,6 +29,7 @@ void open(void* data) {
       firstSetup = false;
       feed::pause(false);
       feed::begin(s);
+      lookup::begin();
       showRadar();
       break;
     }
@@ -46,6 +49,8 @@ void open(void* data) {
     case Page::Picture: showPicture(entering); break;
     case Page::Display: showDisplay(); break;
     case Page::Calibrate: showCalibrate(); break;
+    case Page::Photo: showPhoto(); break;
+    case Page::Language: showLanguage(); break;
     case Page::Detail:
     case Page::List: showAircraft(page); break;
     case Page::WifiList:
@@ -85,9 +90,12 @@ void header(lv_obj_t* screen, const char* title, lv_event_cb_t back, int step) {
     theme::button(screen, 6, 4, 44, 30, LV_SYMBOL_LEFT, back);
     x = 58;
   }
-  theme::label(screen, x, 11, title, &lv_font_montserrat_14, theme::TEXT);
+  const int titleH = theme::lineHeight(theme::font(14));  // 16 on 320x240, buttons are 30 high from y 4
+  theme::label(screen, x, 4 + (30 - titleH) / 2, title, theme::font(14), theme::TEXT);
   if (step && firstSetup) {
-    lv_obj_t* l = theme::label(screen, hal::width() - 40, 13, "", &lv_font_montserrat_10, theme::MUTED);
+    const int stepH = theme::lineHeight(theme::font(10));
+    lv_obj_t* l = theme::label(screen, hal::width() - 40 * stepH / 11, 13 - (stepH - 11) / 2, "", theme::font(10),
+                               theme::MUTED);
     lv_label_set_text_fmt(l, "%d of 4", step);
   }
 }
@@ -120,8 +128,8 @@ void every(lv_obj_t* screen, uint32_t ms, lv_timer_cb_t callback) {
 
 void restartWith(const char* title) {
   lv_obj_t* scr = newScreen();
-  paragraph(scr, hal::height() / 2 - 26, title, &lv_font_montserrat_20, theme::TEXT);
-  paragraph(scr, hal::height() / 2 + 8, "Restarting...", &lv_font_montserrat_12, theme::MUTED);
+  paragraph(scr, hal::height() / 2 - 26, title, theme::font(20), theme::TEXT);
+  paragraph(scr, hal::height() / 2 + 8, TR("Restarting..."), theme::font(12), theme::MUTED);
   showScreen(scr);
   every(scr, 1000, [](lv_timer_t*) { ESP.restart(); });
 }

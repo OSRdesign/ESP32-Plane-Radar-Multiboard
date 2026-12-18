@@ -39,6 +39,7 @@ bool load(Settings& out) {
   out.sleepMinutes = byte("sleep", 0);
   out.idleClock = byte("clock", 0);
   out.timezone = byte("tz", 2);
+  out.language = byte("lang", 0);
   prefs.end();
   return !out.ssid.isEmpty() && !out.receiver.isEmpty() && out.hasLocation;
 }
@@ -85,6 +86,12 @@ void saveUnits(Units units) {
 void saveAlerts(uint8_t bits) {
   prefs.begin(NVS_NAMESPACE, false);
   prefs.putUChar("alerts", bits);
+  prefs.end();
+}
+
+void saveLanguage(uint8_t index) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putUChar("lang", index);
   prefs.end();
 }
 

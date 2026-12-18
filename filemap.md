@@ -3,7 +3,7 @@ CLAUDE.md — agent instructions (short)
 filemap.md — this index
 README.md — user-facing docs (features, supported boards, wiring/flash, setup, credits)
 LICENSE — MIT
-platformio.ini — envs: core2, cyd, cyd_invert, hwcheck_*, lvcheck_*, shot_cyd; lib deps pinned
+platformio.ini — envs: core2, cyd, cyd_invert, jc3248, hwcheck_*, lvcheck_*, shot_cyd; lib deps pinned
 .github/workflows/release.yml — build, test; release and web flasher on a tag
 include/lv_conf.h — LVGL settings
 docs/SPEC.md — design/architecture spec
@@ -20,6 +20,7 @@ src/main.cpp — setup/loop: portal or radar
 src/hal/hal.h — board-abstraction interface
 src/hal/board_core2.cpp — Core2 impl (M5Unified)
 src/hal/board_cyd.cpp — CYD impl (LovyanGFX ILI9341 + XPT2046)
+src/hal/board_jc3248.cpp — JC3248W535C impl (PSRAM sprite via LovyanGFX, AXS15231B QSPI panel via GFX Library for Arduino, I2C touch)
 src/ui/screens.h — screen entry points
 src/ui/radar_screen.cpp — radar, trails, selection, status panel, range and hold gestures
 src/ui/aircraft_pages.cpp — aircraft details and nearest-aircraft list
@@ -41,13 +42,20 @@ src/ui/calibrate_page.cpp — resistive touch calibration
 src/net/discover.h/.cpp — find a receiver on the LAN, read its position
 src/net/portal.h/.cpp — phone setup: access point, captive DNS, form
 src/net/http.h/.cpp — small plain-HTTP GET (no TLS)
+src/i18n/ — translations: `i18n.h/.cpp` (TR(), N_(), language list), `lang_en.cpp`, `lang_fr.cpp` (English -> French table); `ui/language_page.cpp` is the chooser; `tools/check_i18n.py` finds missing entries; `docs/LANGUAGES.md`
+src/net/lookup.h/.cpp — online route/aircraft (adsbdb.com) and photo (Planespotters.net) lookups on a background task; prefetch for planes in sight; SD cache (100 planes, 24 h)
+src/net/third_party/ — stb_image.h (pinned commit, see README.txt there), used to decode photos
+src/ui/photo_page.cpp — photo page: picture, credit, QR code to the full-size photo
+src/ui/fonts/ — accent fonts (Latin-1 and Latin Extended-A) generated with lv_font_conv; README.txt has the command
+tools/flash_app_jc3248.sh — flash only the app partition of the JC3248W535C, keeping Wi-Fi and settings
 src/net/feed.h/.cpp — Wi-Fi retries and receiver polling task
 src/core/snapshot.h — data handed from the network task to the UI
-src/ui/lv_port.h/.cpp — LVGL display, tick, touch, rotation (v2)
-src/ui/theme.h/.cpp — v2 colours and widget styles
+src/ui/lv_port.h/.cpp — LVGL display, tick, touch, rotation (v2); calls hal::present() after each frame
+src/ui/theme.h/.cpp — v2 colours and widget styles; font() picks text sizes for the screen size
 src/core/aircraft.h — fixed-size aircraft record
 src/net/tar1090_parse.h/.cpp — one-aircraft-at-a-time aircraft.json parser
 tools/hwcheck/ — on-device colour, touch and rotation test
+tools/hwcheck_jc3248/ — standalone raw display and touch test for the JC3248W535C (own platformio.ini)
 tools/lvcheck/ — on-device LVGL and memory test
 src/geo.h/.cpp — haversine, bearing
 src/config.h/.cpp — NVS settings and input parsing

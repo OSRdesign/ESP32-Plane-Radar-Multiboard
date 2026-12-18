@@ -4,6 +4,7 @@
 #include "../config.h"
 #include "../hal/hal.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 #include "timezones.h"
 
@@ -57,10 +58,10 @@ void showThemes() {
   config::load(s);
   lv_obj_t* scr = newScreen();
   const int W = hal::width();
-  header(scr, "Theme", backToScreen);
-  const char* const names[] = {"Modern dark", "Green scope", "High contrast"};
+  header(scr, TR("Theme"), backToScreen);
+  const char* const names[] = {N_("Modern dark"), N_("Green scope"), N_("High contrast")};
   for (int i = 0; i < 3; ++i) {
-    lv_obj_t* b = theme::button(scr, 8, 42 + i * 52, W - 16, 44, names[i], nullptr);
+    lv_obj_t* b = theme::button(scr, 8, 42 + i * 52, W - 16, 44, TR(names[i]), nullptr);
     lv_obj_add_event_cb(b, onTheme, LV_EVENT_CLICKED, reinterpret_cast<void*>(static_cast<intptr_t>(i)));
     lv_obj_set_style_border_width(b, i == s.theme ? 2 : 0, 0);
     lv_obj_set_style_border_color(b, theme::color(theme::ACCENT), 0);
@@ -73,7 +74,7 @@ void showNight() {
   config::load(s);
   lv_obj_t* scr = newScreen();
   const int W = hal::width(), H = hal::height();
-  header(scr, "Night and idle", backToScreen);
+  header(scr, TR("Night and idle"), backToScreen);
 
   const int columns = W > H ? 2 : 1, bw = (W - 8 * (columns + 1)) / columns;
   for (int i = 0; i < OPTIONS; ++i) {
@@ -81,18 +82,18 @@ void showNight() {
     lv_obj_add_event_cb(b, onOption, LV_EVENT_CLICKED, reinterpret_cast<void*>(static_cast<intptr_t>(i)));
     lv_obj_t* l = lv_obj_get_child(b, 0);
     switch (i) {
-      case NIGHT: lv_label_set_text_fmt(l, "Night dimming: %s", s.nightDim ? "on" : "off"); break;
-      case FROM: lv_label_set_text_fmt(l, "Night from %02d:00", s.nightFrom); break;
-      case TO: lv_label_set_text_fmt(l, "Night until %02d:00", s.nightTo); break;
+      case NIGHT: lv_label_set_text_fmt(l, TR("Night dimming: %s"), s.nightDim ? TR("on") : TR("off")); break;
+      case FROM: lv_label_set_text_fmt(l, TR("Night from %02d:00"), s.nightFrom); break;
+      case TO: lv_label_set_text_fmt(l, TR("Night until %02d:00"), s.nightTo); break;
       case SLEEP:
-        if (s.sleepMinutes) lv_label_set_text_fmt(l, "Sleep after %d min", s.sleepMinutes);
-        else lv_label_set_text(l, "Sleep: never");
+        if (s.sleepMinutes) lv_label_set_text_fmt(l, TR("Sleep after %d min"), s.sleepMinutes);
+        else lv_label_set_text(l, TR("Sleep: never"));
         break;
-      case CLOCK: lv_label_set_text_fmt(l, "Empty-sky clock: %s", s.idleClock ? "on" : "off"); break;
+      case CLOCK: lv_label_set_text_fmt(l, TR("Empty-sky clock: %s"), s.idleClock ? TR("on") : TR("off")); break;
       default: lv_label_set_text(l, TIMEZONES[s.timezone % TIMEZONE_COUNT].name); break;
     }
   }
-  paragraph(scr, H - 20, "Time comes from your receiver", &lv_font_montserrat_10, theme::MUTED);
+  paragraph(scr, H - 20, TR("Time comes from your receiver"), theme::font(10), theme::MUTED);
   showScreen(scr);
 }
 
@@ -101,7 +102,7 @@ void showTimeZones() {
   config::load(s);
   lv_obj_t* scr = newScreen();
   const int W = hal::width(), H = hal::height();
-  header(scr, "Time zone", [](lv_event_t*) { go(Page::Night); });
+  header(scr, TR("Time zone"), [](lv_event_t*) { go(Page::Night); });
   lv_obj_t* list = theme::card(scr, 6, 40, W - 12, H - 44);
   lv_obj_set_style_bg_opa(list, LV_OPA_TRANSP, 0);
   lv_obj_set_style_radius(list, 0, 0);

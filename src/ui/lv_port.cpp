@@ -23,6 +23,7 @@ void flush(lv_display_t* disp, const lv_area_t* area, uint8_t* pixels) {
   d.pushImage(area->x1, area->y1, lv_area_get_width(area), lv_area_get_height(area),
               reinterpret_cast<const lgfx::rgb565_t*>(pixels));
   d.endWrite();
+  if (lv_display_flush_is_last(disp)) hal::present();
   if (flushTap) flushTap(area, pixels);
   lv_display_flush_ready(disp);
 }

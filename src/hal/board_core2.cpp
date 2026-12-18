@@ -25,9 +25,11 @@ bool touchRaw(int&, int&) { return false; }
 bool calibrateTouch(const int*, const int*, const int*, const int*, int, int16_t*) { return false; }
 void setTouchCalibration(const int16_t*) {}
 void getTouchCalibration(int16_t* out) { out[0] = out[1] = out[2] = out[3] = 0; }
-lgfx::LGFX_Device& display() { return M5.Display; }
+lgfx::LovyanGFX& display() { return M5.Display; }
+void present() {}
 int width() { return M5.Display.width(); }
 int height() { return M5.Display.height(); }
+fs::FS* storage() { return nullptr; }
 int batteryPercent() {
   int32_t p = M5.Power.getBatteryLevel();
   if (p < 0) return 0;

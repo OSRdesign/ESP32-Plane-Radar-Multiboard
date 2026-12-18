@@ -4,7 +4,7 @@
 
 constexpr int MAX_PLANES = 48;          // nearest ones are kept
 constexpr float MAX_RANGE_KM = 100.0f;  // largest radar range
-constexpr float OVERHEAD_KM = 2.0f;
+constexpr float OVERHEAD_KM = 3.0f;
 constexpr float STALE_POSITION_SEC = 30.0f;
 constexpr int TRAIL_POINTS = 8;  // earlier positions kept per aircraft
 

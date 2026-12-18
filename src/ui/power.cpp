@@ -53,6 +53,8 @@ void setEpoch(uint32_t utc) {
   if (utc) epochAtBoot = utc - millis() / 1000;
 }
 
+uint32_t utcNow() { return epochAtBoot ? epochAtBoot + millis() / 1000 : 0; }
+
 bool localTime(tm& out) {
   if (!epochAtBoot) return false;
   const time_t now = epochAtBoot + millis() / 1000;

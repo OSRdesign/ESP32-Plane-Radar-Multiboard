@@ -21,7 +21,7 @@ jobs:
       - name: Install PlatformIO
         run: pip install platformio
       - name: Build
-        run: pio run -e cyd -e cyd_invert -e core2
+        run: pio run -e cyd -e cyd_invert -e core2 -e jc3248
       - name: Package
         run: python tools/package.py
       - uses: actions/upload-artifact@v7

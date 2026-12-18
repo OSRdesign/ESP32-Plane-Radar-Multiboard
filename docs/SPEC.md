@@ -5,7 +5,7 @@
 ## Goals
 - Port the existing M5Stack Core2 sketch (`legacy/core2_original.cpp`) to a multi-board PlatformIO project.
 - First new target: Cheap Yellow Display (CYD) ESP32-2432S028 / 2435S028 (2.8" 320x240, ESP32-WROOM, ILI9341 over SPI, XPT2046 resistive touch, no battery gauge).
-- Behaviour parity on all boards: Wi-Fi setup portal, poll tar1090 every 5 s, radar plot with 4 ranges (10/25/50/100 km), "overhead" callsign (<2 km), tap = cycle range, 5 s hold = on-screen menu.
+- Behaviour parity on all boards: Wi-Fi setup portal, poll tar1090 every 5 s, radar plot with 4 ranges (10/25/50/100 km), "overhead" callsign (<3 km), range button = cycle range, tap on the radar = select an aircraft, 5 s hold = on-screen menu.
 - Documented and published as an MIT-licensed public GitHub repo.
 
 ## Non-goals

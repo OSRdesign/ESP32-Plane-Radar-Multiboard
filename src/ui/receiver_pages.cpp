@@ -5,6 +5,7 @@
 #include "../hal/hal.h"
 #include "../net/discover.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 
 namespace ui {
@@ -38,7 +39,7 @@ bool ensureWifi() {
 void savedReceiver(const char* host, const char* path) {
   config::saveReceiver(host, path);
   if (wizard()) go(Page::Location);
-  else restartWith("Receiver saved");
+  else restartWith(TR("Receiver saved"));
 }
 
 void useFound(lv_event_t* e) {
@@ -48,7 +49,7 @@ void useFound(lv_event_t* e) {
 
 void pollSearch(lv_timer_t*) {
   if (!ensureWifi()) {
-    lv_label_set_text(status, "Waiting for Wi-Fi...");
+    lv_label_set_text(status, TR("Waiting for Wi-Fi..."));
     return;
   }
   if (!scanStarted) {
@@ -56,13 +57,13 @@ void pollSearch(lv_timer_t*) {
     discover::start();
   }
   discover::read(found);
-  if (found.running) lv_label_set_text_fmt(status, "Scanning the network... %d%%", found.percent);
-  else lv_label_set_text(status, found.count ? "Tap your receiver" : "None found. Type its address.");
+  if (found.running) lv_label_set_text_fmt(status, TR("Scanning the network... %d%%"), found.percent);
+  else lv_label_set_text(status, found.count ? TR("Tap your receiver") : TR("None found. Type its address."));
   for (; shown < found.count; ++shown) {
     const discover::Found& f = found.found[shown];
     lv_obj_t* b = theme::button(lv_screen_active(), 8, 60 + shown * 44, hal::width() - 16, 40, "", nullptr);
     lv_obj_add_event_cb(b, useFound, LV_EVENT_CLICKED, reinterpret_cast<void*>(static_cast<intptr_t>(shown)));
-    lv_label_set_text_fmt(lv_obj_get_child(b, 0), "%s  -  %d aircraft", f.host, f.aircraft);
+    lv_label_set_text_fmt(lv_obj_get_child(b, 0), TR("%s  -  %d aircraft"), f.host, f.aircraft);
     lv_obj_set_style_border_width(b, 1, 0);
     lv_obj_set_style_border_color(b, theme::color(theme::ACCENT), 0);
   }
@@ -71,12 +72,12 @@ void pollSearch(lv_timer_t*) {
 void findPage() {
   lv_obj_t* scr = newScreen();
   const int W = hal::width(), H = hal::height(), bw = (W - 24) / 2;
-  header(scr, "Find your receiver", leave, 2);
-  status = paragraph(scr, 42, "Starting...", &lv_font_montserrat_12, theme::MUTED);
+  header(scr, TR("Find your receiver"), leave, 2);
+  status = paragraph(scr, 42, TR("Starting..."), theme::font(12), theme::MUTED);
   shown = 0;
   scanStarted = false;
-  link(scr, 8, H - 44, bw, 38, "Scan again", Page::ReceiverFind);
-  link(scr, 16 + bw, H - 44, bw, 38, "Type address", Page::ReceiverType);
+  link(scr, 8, H - 44, bw, 38, TR("Scan again"), Page::ReceiverFind);
+  link(scr, 16 + bw, H - 44, bw, 38, TR("Type address"), Page::ReceiverType);
   showScreen(scr);
   every(scr, 300, pollSearch);
 }
@@ -95,7 +96,7 @@ lv_obj_t* field(lv_obj_t* scr, int x, int y, int w, const char* value, const cha
 lv_obj_t* addKeyboard(lv_obj_t* scr, lv_keyboard_mode_t mode, lv_event_cb_t ready, lv_event_cb_t cancel, int top) {
   lv_obj_t* k = lv_keyboard_create(scr);
   lv_keyboard_set_mode(k, mode);
-  lv_obj_set_size(k, hal::width(), min(hal::height() - top, 180));
+  lv_obj_set_size(k, hal::width(), min(hal::height() - top, theme::roomy() ? 230 : 180));
   lv_obj_add_event_cb(k, ready, LV_EVENT_READY, nullptr);
   lv_obj_add_event_cb(k, cancel, LV_EVENT_CANCEL, nullptr);
   return k;
@@ -105,7 +106,7 @@ void typeReceiverPage() {
   config::Settings s;
   config::load(s);
   lv_obj_t* scr = newScreen();
-  header(scr, "Receiver address", [](lv_event_t*) { go(Page::ReceiverFind); }, 2);
+  header(scr, TR("Receiver address"), [](lv_event_t*) { go(Page::ReceiverFind); }, 2);
   input = field(scr, 6, 38, hal::width() - 12, s.receiver.c_str(), "192.168.1.50");
   keyboard = addKeyboard(
       scr, LV_KEYBOARD_MODE_TEXT_LOWER,
@@ -121,7 +122,7 @@ void typeReceiverPage() {
 void savedLocation(double lat, double lon) {
   config::saveLocation(lat, lon);
   if (wizard()) go(Page::Display);
-  else restartWith("Location saved");
+  else restartWith(TR("Location saved"));
 }
 
 void locationBack(lv_event_t*) { go(wizard() ? Page::ReceiverFind : Page::Settings); }
@@ -132,24 +133,24 @@ void readFromReceiver(lv_timer_t* timer) {
   config::Settings s;
   config::load(s);
   if (!discover::location(s.receiver, s.path, readLat, readLon)) {
-    lv_label_set_text(status, "Your receiver does not\npublish its position.");
+    lv_label_set_text(status, TR("Your receiver does not\npublish its position."));
     return;
   }
   char text[40];
   snprintf(text, sizeof(text), "%.4f, %.4f", readLat, readLon);
-  lv_label_set_text(status, "From your receiver:");
-  paragraph(lv_screen_active(), 68, text, &lv_font_montserrat_20, theme::TEXT);
-  primary(theme::button(lv_screen_active(), 8, 104, hal::width() - 16, 40, "Use this location",
+  lv_label_set_text(status, TR("From your receiver:"));
+  paragraph(lv_screen_active(), 68, text, theme::font(20), theme::TEXT);
+  primary(theme::button(lv_screen_active(), 8, 104, hal::width() - 16, 40, TR("Use this location"),
                         [](lv_event_t*) { savedLocation(readLat, readLon); }));
 }
 
 void locationPage() {
   lv_obj_t* scr = newScreen();
   const int W = hal::width(), H = hal::height(), bw = (W - 24) / 2;
-  header(scr, "Radar centre", locationBack, 3);
-  status = paragraph(scr, 44, "Asking your receiver...", &lv_font_montserrat_12, theme::MUTED);
-  link(scr, 8, H - 44, bw, 38, "Type it", Page::LocationType);
-  link(scr, 16 + bw, H - 44, bw, 38, "Use phone", Page::Phone);
+  header(scr, TR("Radar centre"), locationBack, 3);
+  status = paragraph(scr, 44, TR("Asking your receiver..."), theme::font(12), theme::MUTED);
+  link(scr, 8, H - 44, bw, 38, TR("Type it"), Page::LocationType);
+  link(scr, 16 + bw, H - 44, bw, 38, TR("Use phone"), Page::Phone);
   showScreen(scr);
   every(scr, 200, readFromReceiver);
 }
@@ -164,7 +165,7 @@ void typeLocationPage() {
   }
   lv_obj_t* scr = newScreen();
   const int half = (hal::width() - 18) / 2;
-  header(scr, "Latitude, longitude", [](lv_event_t*) { go(Page::Location); }, 3);
+  header(scr, TR("Latitude, longitude"), [](lv_event_t*) { go(Page::Location); }, 3);
   input = field(scr, 6, 38, half, lat, "52.3676");
   second = field(scr, 12 + half, 38, half, lon, "4.9041");
   keyboard = addKeyboard(

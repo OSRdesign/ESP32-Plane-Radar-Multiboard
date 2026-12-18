@@ -1,8 +1,8 @@
 # Supported boards
 
 Every board runs the same app code. Board-specific code lives only in `src/hal/board_*.cpp`, chosen
-by a build flag set in the board's PlatformIO env. All boards default to a 320x240 landscape screen;
-the user can rotate it (also to portrait, 240x320) from the on-screen menu.
+by a build flag set in the board's PlatformIO env. All boards default to a landscape screen (320x240,
+or 480x320 on the JC3248W535C); the user can rotate it (also to portrait) from the on-screen menu.
 
 ## M5Stack Core2
 
@@ -28,6 +28,9 @@ define any Core2 pins itself.
 | Display | 2.8" 320x240 over SPI: ILI9341 (one USB port) or ST7789 (two USB ports), detected at boot |
 | Touch | XPT2046 resistive, on its own SPI bus |
 | Battery | None; the battery line is hidden |
+| SD card | Slot on VSPI: CS 5, SCK 18, MISO 19, MOSI 23 (`hal::storage()`); mounts on the board, but nothing uses it now |
+| Flashing app only | `esptool write-flash 0xE000 boot_app0.bin 0x10000 firmware.bin` keeps Wi-Fi and settings. The `boot_app0.bin` part matters: a CYD updated over Wi-Fi boots from its second app slot, and without it the new app is never run |
+| Online lookups | Off (`LOOKUP_ENABLED` in `src/net/lookup.cpp`): a secure connection needs about 45 KB in one block, the CYD has 35-55 KB free while running, and the board hung after a few taps with them on. The photo page and decoder are also left out |
 | Libraries | LovyanGFX |
 | Implementation | `src/hal/board_cyd.cpp` |
 
@@ -78,6 +81,67 @@ presets are under **Settings → Screen → Picture**.
 
 Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
 
+## Guition JC3248W535C (ESP32-S3, 3.5")
+
+| Item | Value |
+|---|---|
+| PlatformIO env | `jc3248` (board `esp32-s3-devkitc-1`, flag `-DBOARD_JC3248`) |
+| MCU | ESP32-S3-WROOM-1, 16 MB flash, 8 MB octal PSRAM (`qio_opi`) |
+| Display | 3.5" 320x480 IPS (AXS15231B) over QSPI; the app runs in landscape 480x320 by default |
+| Touch | AXS15231B capacitive, I2C address 0x3B (no calibration needed). The chip sometimes answers a read with junk (all `01`, or `FF FF FF FF FF ..`); a real reply starts with `00`. The board code ignores junk, otherwise it looks like a finger held at one spot and typing fails |
+| Battery | Single-cell LiPo on the JST connector, read on GPIO5 through a divider (`BAT_DIVIDER` in the board file, 1.67, measured against a multimeter). Percent comes from a LiPo curve; shown like the Core2. Hidden when the pin reads under 2.5 V (no battery). No charge-state signal |
+| SD card | TF slot on its own SPI bus: CS 10, MOSI 11, SCK 12, MISO 13 (`hal::storage()`). Mounts on the board; used as the lookup cache |
+| Libraries | LovyanGFX (drawing into a PSRAM sprite) + GFX Library for Arduino 1.7.0 (panel driver) |
+| Implementation | `src/hal/board_jc3248.cpp` |
+
+### Display (QSPI)
+
+| Signal | GPIO |
+|---|---|
+| CS | 45 |
+| SCK | 47 |
+| D0 / D1 / D2 / D3 | 21 / 48 / 40 / 39 |
+| RST | not connected |
+| Backlight | 1 (PWM) |
+
+### Touch (I2C)
+
+| Signal | GPIO |
+|---|---|
+| SDA | 4 |
+| SCL | 8 |
+
+The controller is read by writing `B5 AB A5 5A 00 00 00 08` and reading 8 bytes: byte 1 is the number
+of touches, bytes 2-3 the x and bytes 4-5 the y position (12 bits each) in the panel's portrait
+orientation. `board_jc3248.cpp` turns that into the current rotation.
+
+### How drawing works
+
+LovyanGFX has no driver for this controller, and the controller only updates reliably with
+whole-frame writes (small updates do not show). So the app draws into a 320x480 sprite in PSRAM
+through LovyanGFX, like on the other boards, and `hal::present()` sends the finished frame to the
+panel through the GFX Library for Arduino driver. `src/ui/lv_port.cpp` calls it after the last piece
+of each LVGL frame. Use library version 1.7.0: 1.6.0 does not compile on Arduino core 3.3.
+
+### Larger screens
+
+Boards with 320 px or more on the short side (this one) use one font size up (`theme::font()`), and
+the radar scope grows to fit. Layout code works from `hal::width()` / `hal::height()` and font heights,
+never from fixed pixel positions.
+
+### Checks and flashing
+
+- `tools/hwcheck_jc3248` is a standalone test of the raw display and touch driver:
+  `pio run -d tools/hwcheck_jc3248 -t upload`.
+- `pio run -e hwcheck_jc3248 -t upload` runs the common check through the board code.
+- Flashing: the board shows up as a USB serial device (VID 303A, PID 1001). If it is not found, hold
+  BOOT while plugging it in. The release `-full.bin` is flashed at `0x0`, as for the other boards.
+  A full image (`firmware.factory.bin`, `-full.bin`) erases Wi-Fi and settings. During development flash only
+  the app with `tools/flash_app_jc3248.sh <firmware.bin> [port]` (writes `0x10000`) to keep them.
+- Status: the raw display and touch were checked on a real board with `tools/hwcheck_jc3248`, and the app
+  runs in landscape and portrait. Touch accuracy in the rotated orientations and `hwcheck_jc3248` (the
+  common check) have not been verified on the board yet.
+
 ## Adding a new board
 
 0. Give it a release name: add it to `BOARDS` in `tools/package.py`, `web/index.html` and the build
@@ -86,9 +150,14 @@ Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
    function declared in `src/hal/hal.h`:
    - `void begin()`: initialise display (default landscape, 320x240), touch, backlight.
    - `void update()`: per-loop housekeeping (may be empty).
-   - `lgfx::LGFX_Device& display()`: the display object. LovyanGFX and M5GFX devices both derive
-     from `lgfx::LGFX_Device`, so the shared drawing code works unchanged.
+   - `lgfx::LovyanGFX& display()`: the drawing surface. LovyanGFX and M5GFX devices derive from
+     it, so the shared drawing code works unchanged. A panel LovyanGFX cannot drive may return an
+     off-screen sprite instead (see the JC3248W535C).
+   - `void present()`: called after a complete frame. Boards that draw straight to the panel leave it
+     empty; boards that draw into a buffer send the buffer to the panel here.
    - `int width()` / `int height()`: screen size in the current rotation.
+   - `fs::FS* storage()`: the SD card, mounted on first use, or `nullptr` when the board has no slot or no card
+     (used for the lookup cache; the app works without it).
    - `int batteryPercent()`: 0-100, or `-1` if the board has no battery gauge (the UI then hides it).
    - `bool touchDown()`: `true` while the screen is touched (no debouncing needed; the caller handles
      gestures).
@@ -99,7 +168,8 @@ Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
    - `panelName`, `setBrightness` (0 = off), the picture presets, `firmwareTag` (unique per build;
      Wi-Fi updates check it), `setLed`, `beep` and the touch calibration functions.
 2. **Include the board's graphics library in `src/hal/hal.h`**: add an
-   `#elif defined(BOARD_X)` branch next to the existing `BOARD_CORE2` / `BOARD_CYD` ones.
+   `#elif defined(BOARD_X)` branch next to the existing `BOARD_CORE2` / `BOARD_CYD` /
+   `BOARD_JC3248` ones.
 3. **Add an env to `platformio.ini`**:
 
    ```ini
@@ -117,4 +187,5 @@ Run `pio run -e hwcheck_cyd -t upload` to check colours, touch and rotations.
    with its pins and quirks, and the new file in `filemap.md`.
 
 Keep all board specifics inside `board_x.cpp`; the app code in `src/` must stay board-agnostic and
-should not hardcode the screen size.
+should not hardcode the screen size. Screens with 320 px or more on the short side get larger text
+through `theme::font()`; for any other new size check the radar, list and settings pages on the board.

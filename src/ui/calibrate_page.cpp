@@ -4,6 +4,7 @@
 #include "../config.h"
 #include "../hal/hal.h"
 #include "screens.h"
+#include "../i18n/i18n.h"
 #include "theme.h"
 
 namespace ui {
@@ -35,15 +36,15 @@ void revert() {
 void showTest() {
   lv_obj_t* scr = newScreen();
   const int W = hal::width(), H = hal::height();
-  paragraph(scr, 40, "Check the new calibration", &lv_font_montserrat_14, theme::TEXT);
-  note = paragraph(scr, 66, "", &lv_font_montserrat_12, theme::MUTED);
-  primary(theme::button(scr, W / 2 - 80, H / 2 - 20, 160, 44, "Save", [](lv_event_t*) {
+  paragraph(scr, 40, TR("Check the new calibration"), theme::font(14), theme::TEXT);
+  note = paragraph(scr, 66, "", theme::font(12), theme::MUTED);
+  primary(theme::button(scr, W / 2 - 80, H / 2 - 20, 160, 44, TR("Save"), [](lv_event_t*) {
     int16_t now[4];
     hal::getTouchCalibration(now);
     config::saveCalibration(now);
     go(Page::Settings);
   }));
-  theme::button(scr, W / 2 - 80, H / 2 + 34, 160, 40, "Cancel", [](lv_event_t*) { revert(); });
+  theme::button(scr, W / 2 - 80, H / 2 + 34, 160, 40, TR("Cancel"), [](lv_event_t*) { revert(); });
   phaseStarted = millis();
   showScreen(scr);
   every(scr, 250, [](lv_timer_t* timer) {
@@ -53,7 +54,7 @@ void showTest() {
       revert();
       return;
     }
-    lv_label_set_text_fmt(note, "Undone in %u s", static_cast<unsigned>((CONFIRM_MS - elapsed) / 1000 + 1));
+    lv_label_set_text_fmt(note, TR("Undone in %u s"), static_cast<unsigned>((CONFIRM_MS - elapsed) / 1000 + 1));
   });
 }
 
@@ -108,7 +109,7 @@ void showCalibrate() {
   hal::getTouchCalibration(previous);
 
   lv_obj_t* scr = newScreen();
-  paragraph(scr, H / 2 - 16, "Press and release\neach cross", &lv_font_montserrat_14, theme::TEXT);
+  paragraph(scr, H / 2 - 16, TR("Press and release\neach cross"), theme::font(14), theme::TEXT);
   cross = theme::card(scr, 0, 0, 25, 25);
   lv_obj_set_style_bg_opa(cross, LV_OPA_TRANSP, 0);
   for (bool horizontal : {true, false}) {

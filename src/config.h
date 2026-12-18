@@ -30,6 +30,7 @@ struct Settings {
   uint8_t sleepMinutes = 0;             // 0: never
   bool idleClock = false;
   uint8_t timezone = 2;                 // index in ui/timezones.h
+  uint8_t language = 0;                 // index in the list of languages (src/i18n), 0: English
 };
 
 // Returns true when Wi-Fi, receiver and location are all present.
@@ -44,6 +45,7 @@ void saveUnits(Units units);
 void saveAlerts(uint8_t bits);
 void saveTheme(uint8_t theme);
 void savePicture(int preset);
+void saveLanguage(uint8_t index);
 // Night hours, sleep, clock and time zone.
 void saveScreenOptions(const Settings& s);
 

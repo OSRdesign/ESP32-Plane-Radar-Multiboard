@@ -32,6 +32,8 @@ enum class Page : uint8_t {
   Picture,
   Update,
   Clock,
+  Photo,
+  Language,
 };
 
 // Opens a page after the current event has been handled.
@@ -62,6 +64,7 @@ void powerSettingsChanged();  // call at boot and after changing them
 void powerTick();             // from loop()
 void wake();
 void setEpoch(uint32_t utc);
+uint32_t utcNow();            // 0 until the receiver gave the time
 bool localTime(tm& out);      // false until the receiver gave the time
 
 int planesInRange();          // within the radar's current range
@@ -82,6 +85,8 @@ void showAbout();
 void showDisplay();
 void showCalibrate();
 void showAircraft(Page page);  // Detail, List
+void showPhoto();
+void showLanguage();  // choose the language, from About
 void showWifi(Page page);      // WifiList, WifiName, WifiPassword, WifiJoin, Phone
 void showReceiver(Page page);  // ReceiverFind, ReceiverType, Location, LocationType
 

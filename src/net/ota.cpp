@@ -1,4 +1,5 @@
 #include "ota.h"
+#include "../i18n/i18n.h"
 
 #include <Update.h>
 #include <WebServer.h>
@@ -22,7 +23,7 @@ bool tagFound = false;
 uint32_t restartAt = 0;
 void (*progress)() = nullptr;
 
-const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Plane Radar update</title><style>body{font-family:sans-serif;max-width:380px;margin:32px auto;padding:0 16px}input,button{box-sizing:border-box;width:100%;padding:10px;margin:5px 0 14px;font-size:16px}button{border:0;background:#078a42;color:white}</style></head><body><h2>Plane Radar update</h2><p>Choose the <b>-update.bin</b> file for this board. Settings are kept.</p><form method="post" action="/update" enctype="multipart/form-data"><input type="file" name="firmware" accept=".bin" required><button>Install</button></form></body></html>)HTML";
+const char PAGE[] PROGMEM = R"HTML(<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{Plane Radar update}}</title><style>body{font-family:sans-serif;max-width:380px;margin:32px auto;padding:0 16px}input,button{box-sizing:border-box;width:100%;padding:10px;margin:5px 0 14px;font-size:16px}button{border:0;background:#078a42;color:white}</style></head><body><h2>{{Plane Radar update}}</h2><p>{{Choose the -update.bin file for this board. Settings are kept.}}</p><form method="post" action="/update" enctype="multipart/form-data"><input type="file" name="firmware" accept=".bin" required><button>{{Install}}</button></form></body></html>)HTML";
 
 bool allowed() {
   if (server.authenticate(USER, password.c_str())) return true;
@@ -71,10 +72,10 @@ void handleUpload() {
 void handleResult() {
   if (!allowed()) return;
   const bool ok = current == State::Done;
-  const char* text = ok                              ? "Installed. The radar is restarting."
-                     : current == State::WrongFile ? "That file is not an update for this board."
-                                                     : "Update failed. The old firmware is still in place.";
-  server.send(ok ? 200 : 400, "text/html", String("<h2>") + text + "</h2><p><a href=\"/\">Back</a></p>");
+  const char* text = ok                              ? TR("Installed. The radar is restarting.")
+                     : current == State::WrongFile ? TR("That file is not an update for this board.")
+                                                     : TR("Update failed. The old firmware is still in place.");
+  server.send(ok ? 200 : 400, "text/html", String("<meta charset=\"utf-8\"><h2>") + text + "</h2><p><a href=\"/\">" + TR("Back") + "</a></p>");
   if (ok) restartAt = millis() + 1500;
 }
 
@@ -90,7 +91,7 @@ const String& start() {
   static bool routed = false;
   if (!routed) {
     server.on("/", HTTP_GET, [] {
-      if (allowed()) server.send(200, "text/html", PAGE);
+      if (allowed()) server.send(200, "text/html", i18n::expand(PAGE).c_str());
     });
     server.on("/update", HTTP_POST, handleResult, handleUpload);
     routed = true;

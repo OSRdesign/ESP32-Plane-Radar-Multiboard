@@ -5,12 +5,13 @@
  * https://github.com/MatixYo/ESP32-Plane-Radar
  *
  * First boot: the screen walks through Wi-Fi, receiver, location and orientation
- * (or does it from a phone). Tap the radar to cycle range; the Menu button or a
+ * (or does it from a phone). Tap the range button to cycle range; the Menu button or a
  * five second hold opens settings.
  */
 #include <Arduino.h>
 
 #include "config.h"
+#include "i18n/i18n.h"
 #include "core/watchlist.h"
 #include "hal/hal.h"
 #include "net/feed.h"
@@ -34,6 +35,7 @@ void setup() {
   ui::setAlertOptions(s.alerts);
   watchlist::load();
   theme::use(static_cast<theme::Id>(s.theme));
+  i18n::set(s.language);
   ui::begin();
   ui::powerSettingsChanged();
   ui::setOrientation(s.rotation);

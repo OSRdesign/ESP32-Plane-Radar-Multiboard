@@ -1,5 +1,7 @@
 #include "theme.h"
 
+#include "../hal/hal.h"
+
 namespace theme {
 namespace {
 
@@ -36,7 +38,7 @@ void use(Id id) {
 void screen(lv_obj_t* scr) {
   lv_obj_set_style_bg_color(scr, color(BG), 0);
   lv_obj_set_style_text_color(scr, color(TEXT), 0);
-  lv_obj_set_style_text_font(scr, &lv_font_montserrat_12, 0);
+  lv_obj_set_style_text_font(scr, font(12), 0);
   lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
 }
 
@@ -70,6 +72,47 @@ lv_obj_t* label(lv_obj_t* parent, int x, int y, const char* text, const lv_font_
   lv_obj_set_style_text_font(l, font, 0);
   lv_obj_set_style_text_color(l, color(hex), 0);
   return l;
+}
+
+bool roomy() { return hal::width() >= 320 && hal::height() >= 320; }
+
+extern "C" {
+// Accented letters (Latin-1 and Latin Extended-A), generated from the same Montserrat file as the built-in
+// fonts with lv_font_conv (see src/ui/fonts/README.txt). They are the fallback for the letters Montserrat lacks.
+extern const lv_font_t lv_font_accents_10, lv_font_accents_12, lv_font_accents_14;
+#ifndef BOARD_CYD
+extern const lv_font_t lv_font_accents_16, lv_font_accents_20, lv_font_accents_24;
+#endif
+}
+
+namespace {
+// A copy of a built-in font that falls back to the accent font, so "Zürich" and "Málaga" draw properly.
+struct Accented {
+  lv_font_t font;
+  Accented(const lv_font_t& base, const lv_font_t* accents) : font(base) { font.fallback = accents; }
+};
+}  // namespace
+
+const lv_font_t* font(int size) {
+  // The CYD's flash is nearly full: it only has the accent fonts for the small sizes (accents only occur in small text).
+#ifdef BOARD_CYD
+  static Accented a10(lv_font_montserrat_10, &lv_font_accents_10), a12(lv_font_montserrat_12, &lv_font_accents_12),
+      a14(lv_font_montserrat_14, &lv_font_accents_14), a16(lv_font_montserrat_16, nullptr),
+      a20(lv_font_montserrat_20, nullptr), a24(lv_font_montserrat_24, nullptr);
+#else
+  static Accented a10(lv_font_montserrat_10, &lv_font_accents_10), a12(lv_font_montserrat_12, &lv_font_accents_12),
+      a14(lv_font_montserrat_14, &lv_font_accents_14), a16(lv_font_montserrat_16, &lv_font_accents_16),
+      a20(lv_font_montserrat_20, &lv_font_accents_20), a24(lv_font_montserrat_24, &lv_font_accents_24);
+#endif
+  const bool big = roomy();
+  switch (size) {
+    case 10: return big ? &a14.font : &a10.font;
+    case 12: return big ? &a16.font : &a12.font;
+    case 14: return big ? &a20.font : &a14.font;
+    case 16: return big ? &a20.font : &a16.font;
+    case 20: return big ? &a24.font : &a20.font;
+    default: return &a24.font;  // 24: the largest text size enabled in lv_conf.h
+  }
 }
 
 }  // namespace theme

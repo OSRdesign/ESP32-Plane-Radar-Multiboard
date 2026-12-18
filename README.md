@@ -3,8 +3,8 @@
 A live ADS-B radar for ESP32 touchscreen boards. The device joins your Wi-Fi, polls a local
 [tar1090](https://github.com/wiedehopf/tar1090)/readsb receiver every 5 seconds, and plots every
 aircraft with a position on a round radar display centred on a latitude/longitude you choose. It
-runs on the M5Stack Core2 and on the cheap "Cheap Yellow Display" (CYD) ESP32-2432S028 boards from
-one PlatformIO project.
+runs on the M5Stack Core2, the cheap "Cheap Yellow Display" (CYD) ESP32-2432S028 boards and the
+Guition JC3248W535C (3.5") from one PlatformIO project.
 
 ## Screenshots
 
@@ -22,22 +22,32 @@ Screens captured from a two-USB CYD with made-up aircraft.
 
 - Radar with aircraft icons pointing along their track, short trails and colour by altitude; four
   ranges; portrait or landscape.
-- Tap an aircraft for its details, or open the list of the nearest ones.
+- Tap an aircraft for its details, or open the list of all aircraft that have a position, nearest
+  first (including those beyond the radar's largest range). The count on the radar is that number.
 - Full setup on the screen: Wi-Fi, receiver search on your network, radar centre. A phone page is
   there if you prefer typing on a phone.
 - Alerts for emergency squawks, watched aircraft and passes overhead.
 - Metric, aviation or imperial units; three themes; night dimming, screen sleep and a clock when
   the sky is empty.
 - Updates over Wi-Fi from a browser.
-- Works fully on your local network: no cloud service or API key.
+- English or French (Settings > About > Language); the setup and update web pages follow. More languages
+  can be added, see [docs/LANGUAGES.md](docs/LANGUAGES.md). The CYD stays in English (no room).
+- Route and aircraft details: origin and destination airports, manufacturer, model and operator
+  (from [adsbdb.com](https://www.adsbdb.com)), and a photo with its photographer credit and a QR
+  code to the full-size picture (from [Planespotters.net](https://www.planespotters.net); boards with
+  PSRAM). They are looked up in the background for every plane in sight, and the last 100 are kept on
+  the SD card for 24 hours where the board has a card. Not on the CYD: it has too little memory.
+- The radar itself works fully on your local network with no cloud service or API key. The online
+  lookups above are extra, need no key, and the app works without them.
 
 ## Supported boards
 
 | Board | Display / touch | PlatformIO env | Notes |
 |---|---|---|---|
 | M5Stack Core2 | 2.0" 320x240 IPS, capacitive touch | `core2` | Battery level shown. |
-| Cheap Yellow Display ESP32-2432S028 / "2435S028", one or two USB ports | 2.8" 320x240 ILI9341 or ST7789 (detected at boot), XPT2046 resistive touch | `cyd` | One firmware for both versions. |
+| Cheap Yellow Display ESP32-2432S028 / "2435S028", one or two USB ports | 2.8" 320x240 ILI9341 or ST7789 (detected at boot), XPT2046 resistive touch | `cyd` | One firmware for both versions. No online lookups (not enough RAM for the secure connections). |
 | CYD with inverted colours | as above | `cyd_invert` | Use if colours look wrong (e.g. black background shows white). |
+| Guition JC3248W535C (ESP32-S3) | 3.5" 480x320 IPS (AXS15231B, QSPI), capacitive touch | `jc3248` | Larger text; needs the PSRAM it has. Battery level, SD card cache and photos. |
 
 Pin details and known hardware variants are in [docs/BOARDS.md](docs/BOARDS.md).
 
@@ -62,7 +72,7 @@ has a `-full.bin` per board, flashed at address `0x0` with esptool. This erases 
 ```sh
 git clone https://github.com/OSRdesign/ESP32-Plane-Radar-Multiboard.git
 cd ESP32-Plane-Radar-Multiboard
-pio run -e cyd -t upload     # or core2, or cyd_invert
+pio run -e cyd -t upload     # or core2, cyd_invert, or jc3248
 ```
 
 On Windows, Git must be on your `PATH` or PlatformIO cannot fetch the libraries.
@@ -90,15 +100,16 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
 
 ## Usage
 
-- **Tap** the screen or the range button: cycle 10 → 25 → 50 → 100 → 10 km.
+- **Range button** (the pill showing the range): cycle 10 → 25 → 50 → 100 → 10 km. Tapping the radar itself selects an aircraft, or clears the selection; it does not change the range.
 - **Menu** button (or hold the screen for 5 seconds, then release): settings for Wi-Fi, receiver,
   location, screen orientation and brightness, touch calibration (CYD), and **About** with
   **Erase all settings** (two taps). Changing Wi-Fi, receiver or location restarts the board.
 - Each aircraft points along its track and leaves a short trail. Colour shows altitude: orange below
-  10,000 ft, teal below 25,000 ft, blue above. A white ring marks one within 2 km.
+  10,000 ft, teal below 25,000 ft, blue above. A white ring marks one within 3 km.
 - **Tap an aircraft** to select it, then tap its card for details. Tap empty space to clear it.
 - The **list** button shows the nearest aircraft, sorted by distance or altitude.
 - **Settings → Units**: metric, aviation (ft, kt, NM) or imperial.
+- **Settings → About → Language**: English or Français (Core2 and JC3248W535C).
 - **Alerts**: a pop-up for emergency squawks (7500, 7600, 7700) and for aircraft you **Watch** from
   their details (up to 8); the CYD's light flashes when one passes overhead. Sound is off by default
   and needs a speaker on the CYD. Alerts only fire while the radar, list or details are showing.
@@ -107,7 +118,34 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
 - **Screen → Night and idle**: dim between chosen hours, sleep after 10, 30 or 60 minutes without a
   touch, and show a clock when nothing is in range. Pick your time zone; the time itself comes from
   the receiver.
-- **Over head** shows the nearest aircraft with a callsign within 2 km of the radar centre.
+- **Over head** shows the nearest aircraft with a callsign within 3 km of the radar centre.
+- **Route and aircraft**: the card for a selected (or overhead) aircraft shows its route and model on
+  larger screens, the details page shows route, aircraft, operator and a **Photo** button, and the list
+  shows the route of each aircraft. **Photo** opens the picture with the photographer's name;
+  **Full size (QR code)** shows a code to scan with a phone. Aircraft the services do not know simply
+  show nothing extra.
+
+## Online lookups
+
+The radar needs only your receiver. When the board also has internet access it asks two free
+services, without a key, about the aircraft it shows:
+
+- [adsbdb.com](https://www.adsbdb.com): route (from the callsign) and aircraft (from the ICAO hex).
+- [Planespotters.net](https://www.planespotters.net/photo/api): a photo by ICAO hex or registration.
+
+What is sent is the aircraft's hex code, callsign or registration, and a `User-Agent` that names this
+project's repository. Nothing about you or your location is sent, but the services see your internet address like any website would. There is no switch to turn the
+lookups off yet; unplugging the internet or blocking the two hosts at your router does it.
+
+Planespotters' rules are followed: the photographer is credited next to the photo, the picture links
+back through a QR code (the link is used unchanged), requests carry an identifying `User-Agent`,
+answers are kept for at most 24 hours, and the data is not used for machine learning. Their terms say
+pictures must not be written to storage; this project keeps downloaded thumbnails on the SD card
+until the next boot as a cache, which is the project owner's choice. Set `PHOTO_SD_CACHE` to `0` in
+`src/net/lookup.cpp` to keep photos in RAM only.
+
+The cache is on the SD card (JC3248W535C): one small file per aircraft under `/planeradar`,
+the newest 100 kept. A card is optional; without one the lookups are repeated after a restart.
 - The data refreshes every 5 seconds. If the receiver stops answering, the last planes turn grey and
   disappear after 30 seconds. If Wi-Fi drops, the board keeps retrying.
 
@@ -121,7 +159,8 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
 | Menu buttons react at the wrong spot (mirrored or rotated) on a CYD | The touch axes differ on your board variant; see the touch note in [docs/BOARDS.md](docs/BOARDS.md). |
 | Status shows **Offline** | The receiver did not answer with valid JSON. Check the IP, that `http://<ip>/tar1090/data/aircraft.json` opens in a browser from the same network, and that the receiver does not require HTTPS. Set it again under **Menu → Receiver**. |
 | Stays on "Connecting to Wi-Fi" | Check the name/password and that the network is 2.4 GHz; **Menu → Wi-Fi** to re-enter them. |
-| No aircraft shown but receiver online | No aircraft within the current range: tap to increase it, and check the latitude/longitude. |
+| No aircraft shown but receiver online | No aircraft within the current range: tap the range button to increase it, and check the latitude/longitude. |
+| No route, model or photo | The board needs internet access (not only the receiver), and the services do not know every aircraft or callsign. Photos need a board with PSRAM. |
 | Build fails on Windows fetching libraries | Install Git and make sure it is on `PATH`. |
 | Washed-out picture on a CYD | **Settings → Screen → Picture**, or lower the brightness. |
 
@@ -133,7 +172,7 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
 # tests for the code without Arduino dependencies
 g++ -std=gnu++17 -Isrc tests/test_core.cpp src/geo.cpp -o test_core && ./test_core
 # release files and web flasher in dist/
-pio run -e cyd -e cyd_invert -e core2 && python tools/package.py
+pio run -e cyd -e cyd_invert -e core2 -e jc3248 && python tools/package.py
 # new screenshots (then flash the normal firmware again)
 pio run -e shot_cyd -t upload && python tools/screenshot.py <port>
 ```
@@ -146,8 +185,13 @@ Set `FIRMWARE_VERSION` in `src/version.h` to match.
 Inspired by [MatixYo's ESP32-Plane-Radar](https://github.com/MatixYo/ESP32-Plane-Radar).
 Built with [LovyanGFX](https://github.com/lovyan03/LovyanGFX),
 [M5Unified](https://github.com/m5stack/M5Unified),
-[LVGL](https://lvgl.io/) and
-[ArduinoJson](https://arduinojson.org/).
+[LVGL](https://lvgl.io/),
+[ArduinoJson](https://arduinojson.org/) and
+[stb_image](https://github.com/nothings/stb) (public domain, decodes the photos).
+Routes and aircraft data: [adsbdb.com](https://www.adsbdb.com). Photos:
+[Planespotters.net](https://www.planespotters.net), each by its photographer. The text font is
+Montserrat (SIL Open Font License); its accented letters were generated with
+[lv_font_conv](https://github.com/lvgl/lv_font_conv).
 
 ## License
 

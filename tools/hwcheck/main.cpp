@@ -42,6 +42,7 @@ void draw() {
   d.drawRoundRect(w / 2 - 60, h / 2 - 22, 120, 44, 6, TFT_WHITE);
   d.drawString("ROTATE", w / 2, h / 2);
   d.drawString("touch each cross", w / 2, h / 2 + 34);
+  hal::present();  // boards that draw into a buffer send the frame now; a no-op elsewhere
 }
 }  // namespace
 
@@ -60,6 +61,7 @@ void loop() {
   if (down) {
     auto& d = hal::display();
     d.fillCircle(x, y, 2, TFT_CYAN);
+    hal::present();
     if (!wasDown) {
       Serial.printf("touch orientation=%d x=%d y=%d\n", orientation, x, y);
       if (abs(x - hal::width() / 2) < 60 && abs(y - hal::height() / 2) < 22) {

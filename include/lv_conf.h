@@ -16,6 +16,8 @@
 #define LV_FONT_MONTSERRAT_20 1
 #define LV_FONT_MONTSERRAT_24 1
 #define LV_FONT_MONTSERRAT_48 1
+// The accent fonts in src/ui/fonts are stored compressed.
+#define LV_USE_FONT_COMPRESSED 1
 
 #define LV_USE_THEME_DEFAULT 1
 #define LV_THEME_DEFAULT_DARK 1
