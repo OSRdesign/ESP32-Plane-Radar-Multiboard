@@ -13,6 +13,7 @@ docs/BOARDS.md — per-board notes and how to add a new board
 docs/images/ — README screenshots (captured from the device; jc3248-* are the JC3248W535C renders and photos of it in use)
 tools/screenshot/, tools/screenshot.py — screenshot firmware (envs shot_cyd, shot_jc3248) and capture script
 tools/gen_airlines.py — builds the airline table from OpenFlights airlines.dat
+src/core/glide.h — estimated plane positions between two answers of the receiver
 src/core/airlines.h/.cpp, airlines_data.h — airline name from a callsign, offline (generated data, ODbL)
 tools/package.py — release files and web flasher manifests into dist/
 web/index.html — browser flasher page

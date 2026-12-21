@@ -57,7 +57,9 @@ Captured from a two-USB CYD with made-up aircraft (the CYD has no online lookups
 ## Features
 
 - Radar with aircraft icons pointing along their track, short trails and colour by altitude; four
-  ranges; portrait or landscape.
+  ranges; portrait or landscape. Planes glide between two updates of the receiver.
+- Altitude, with climb or descent, under each callsign (can be switched off); arrows on the rim for
+  planes just outside the range; the airline named from the callsign, without any online service.
 - Tap an aircraft for its details, or open the list of all aircraft that have a position, nearest
   first (including those beyond the radar's largest range). The count on the radar is that number.
 - Full setup on the screen: Wi-Fi, receiver search on your network, radar centre. A phone page is
@@ -141,7 +143,8 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
   location, screen orientation and brightness, touch calibration (CYD), and **About** with
   **Erase all settings** (two taps). Changing Wi-Fi, receiver or location restarts the board.
 - Each aircraft points along its track and leaves a short trail. Colour shows altitude: orange below
-  10,000 ft, teal below 25,000 ft, blue above. A white ring marks one within 3 km.
+  10,000 ft, teal below 25,000 ft, blue above. A white ring marks one within 3 km. A small arrow on
+  the rim is a plane up to 1.6 times the range away; tap it to select it.
 - **Tap an aircraft** to select it, then tap its card for details. Tap empty space to clear it.
 - The **list** button shows the nearest aircraft, sorted by distance or altitude.
 - **Settings → Units**: metric, aviation (ft, kt, NM) or imperial.
@@ -149,7 +152,7 @@ Prefer a phone? Tap **Phone** on the first screen, scan the QR code to join `Pla
 - **Alerts**: a pop-up for emergency squawks (7500, 7600, 7700) and for aircraft you **Watch** from
   their details (up to 8); the CYD's light flashes when one passes overhead. Sound is off by default
   and needs a speaker on the CYD. Alerts only fire while the radar, list or details are showing.
-- **Screen → Theme**: modern dark, green scope or high contrast.
+- **Screen → Theme**: modern dark, green scope or high contrast, and altitude labels on or off.
 - **Screen → Picture** (CYD): panel presets if the screen looks washed out.
 - **Screen → Night and idle**: dim between chosen hours, sleep after 10, 30 or 60 minutes without a
   touch, and show a clock when nothing is in range. Pick your time zone; the time itself comes from

@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "../core/airlines.h"
+#include "../core/glide.h"
 #include "../hal/hal.h"
 #include "../net/lookup.h"
 #include "format.h"
@@ -21,8 +22,23 @@ constexpr int RANGES[3][4] = {{10, 25, 50, 100}, {5, 10, 25, 50}, {5, 15, 30, 60
 constexpr int TAP_RADIUS = 18;  // how close a tap must be to pick an aircraft
 constexpr float EDGE_FACTOR = 1.6f;  // planes this far past the range get an arrow on the rim
 constexpr int TREND_FPM = 300;       // faster than this is shown as climbing or descending
+#ifdef BOARD_CYD
+constexpr uint32_t GLIDE_MS = 200;  // how often the planes move; the CYD draws more slowly
+#else
+constexpr uint32_t GLIDE_MS = 100;
+#endif
 
 Snapshot store;
+// Where each plane of store.planes is drawn: its estimated position now.
+struct Drawn {
+  char hex[8];
+  glide::Point at, error;  // error: how far the last drawing was from the new data, eased away
+};
+Drawn drawn[MAX_PLANES];
+int drawnCount = 0;
+uint32_t drawnData = 0;  // dataMs the errors belong to
+uint32_t drawnMs = 0;    // last update
+long drawnPixels = 0;    // changes when a plane moved by a pixel
 char selected[8] = "";
 int infoTop = 0, infoLine = 0;  // where the card's text lines start, and their height
 int infoBottom = 0;             // the card's height
@@ -63,17 +79,68 @@ bool toScope(float cx, float cy, float eastKm, float northKm, ScreenPoint& out) 
   return true;
 }
 
-bool planePoint(float cx, float cy, const Plane& p, ScreenPoint& out) {
-  const float b = p.bearingDeg * DEG_TO_RAD;
-  return toScope(cx, cy, sinf(b) * p.distanceKm, cosf(b) * p.distanceKm, out);
+// Moves the planes to where they are now. Without a connection they stay where they were.
+void updateGlide() {
+  static Drawn before[MAX_PLANES];
+  const uint32_t now = millis();
+  const bool online = store.link == Link::Online;
+  const bool newData = store.dataMs != drawnData;
+  // After a while on another page the old places say nothing: no easing from them.
+  const bool recent = now - drawnMs < 2000;
+  memcpy(before, drawn, sizeof(drawn));
+  const int beforeCount = drawnCount;
+  const float age = (now - store.dataMs) / 1000.0f;
+  for (int i = 0; i < store.count; ++i) {
+    const Plane& p = store.planes[i];
+    const Drawn* was = nullptr;
+    for (int k = 0; k < beforeCount && !was; ++k) {
+      if (strcmp(before[k].hex, p.hex) == 0) was = &before[k];
+    }
+    Drawn& d = drawn[i];
+    strlcpy(d.hex, p.hex, sizeof(d.hex));
+    if (!online && was) {
+      d.at = was->at;
+      d.error = {0, 0};
+      continue;
+    }
+    const float b = p.bearingDeg * DEG_TO_RAD;
+    const glide::Point fix = {sinf(b) * p.distanceKm, cosf(b) * p.distanceKm};
+    const glide::Point to = glide::estimate(fix, p.speedKt, p.trackDeg, online ? p.seenPosSec + age : p.seenPosSec);
+    if (!newData && was) d.error = was->error;
+    else if (was && recent) d.error = {was->at.east - to.east, was->at.north - to.north};
+    else d.error = {0, 0};
+    const glide::Point left = glide::ease(d.error, age);
+    d.at = {to.east + left.east, to.north + left.north};
+  }
+  drawnCount = store.count;
+  drawnData = store.dataMs;
+  drawnMs = now;
 }
 
-// Place of the rim arrow for a plane just outside the range.
-bool edgePoint(float cx, float cy, const Plane& p, ScreenPoint& out) {
-  if (p.distanceKm <= rangeKm() || p.distanceKm > rangeKm() * EDGE_FACTOR) return false;
-  const float b = p.bearingDeg * DEG_TO_RAD;
-  out = {cx + sinf(b) * (R - 6), cy - cosf(b) * (R - 6)};
+// Plane i on the scope; false when it is outside the range.
+bool planePoint(float cx, float cy, int i, ScreenPoint& out) {
+  return toScope(cx, cy, drawn[i].at.east, drawn[i].at.north, out);
+}
+
+// Place of the rim arrow for plane i when it is just outside the range.
+bool edgePoint(float cx, float cy, int i, ScreenPoint& out) {
+  const float east = drawn[i].at.east, north = drawn[i].at.north, km = hypotf(east, north);
+  if (km <= rangeKm() || km > rangeKm() * EDGE_FACTOR) return false;
+  out = {cx + east / km * (R - 6), cy - north / km * (R - 6)};
   return true;
+}
+
+// Redraws the scope only when a plane has moved by a pixel.
+void onGlide(lv_timer_t*) {
+  updateGlide();
+  const float scale = (R - 4) / rangeKm();
+  long pixels = 0;
+  for (int i = 0; i < drawnCount; ++i) {
+    pixels = pixels * 31 + lroundf(drawn[i].at.east * scale);
+    pixels = pixels * 31 + lroundf(drawn[i].at.north * scale);
+  }
+  if (pixels != drawnPixels) lv_obj_invalidate(w.planes);
+  drawnPixels = pixels;
 }
 
 uint32_t planeColor(const Plane& p) {
@@ -117,7 +184,7 @@ void drawPlanes(lv_event_t* e) {
   for (int i = 0; i < store.count; ++i) {
     const Plane& p = store.planes[i];
     ScreenPoint from, to;
-    if (!planePoint(cx, cy, p, from)) continue;
+    if (!planePoint(cx, cy, i, from)) continue;
     for (int k = 0; k < p.trailCount; ++k) {
       if (!toScope(cx, cy, p.trail[k].east * 0.01f, p.trail[k].north * 0.01f, to)) break;
       drawLine(layer, from, to, planeColor(p), static_cast<lv_opa_t>(170 - k * 18));
@@ -129,8 +196,8 @@ void drawPlanes(lv_event_t* e) {
   for (int i = 0; i < store.count; ++i) {
     const Plane& p = store.planes[i];
     ScreenPoint at;
-    if (!edgePoint(cx, cy, p, at)) continue;
-    const float b = p.bearingDeg * DEG_TO_RAD, s = sinf(b), c = cosf(b);
+    if (!edgePoint(cx, cy, i, at)) continue;
+    const float b = atan2f(drawn[i].at.east, drawn[i].at.north), s = sinf(b), c = cosf(b);
     lv_draw_triangle_dsc_t tri;
     lv_draw_triangle_dsc_init(&tri);
     tri.color = theme::color(planeColor(p));
@@ -149,7 +216,7 @@ void drawPlanes(lv_event_t* e) {
   for (int i = 0; i < store.count; ++i) {
     const Plane& p = store.planes[i];
     ScreenPoint at;
-    if (!planePoint(cx, cy, p, at)) continue;
+    if (!planePoint(cx, cy, i, at)) continue;
     const float x = at.x, y = at.y;
     const float t = p.trackDeg * DEG_TO_RAD, s = sinf(t), c = cosf(t);
 
@@ -308,6 +375,7 @@ void refresh() {
   else lv_label_set_text_fmt(w.counts, TR("%d aircraft"), store.count);
 
   refreshCard();
+  updateGlide();
 
   const char* title = nullptr;
   char text[64] = "";
@@ -359,7 +427,7 @@ const Plane* planeAt(const lv_point_t& tap) {
   float bestSq = TAP_RADIUS * TAP_RADIUS;
   for (int i = 0; i < store.count; ++i) {
     ScreenPoint at;
-    if (!planePoint(cx, cy, store.planes[i], at) && !edgePoint(cx, cy, store.planes[i], at)) continue;
+    if (!planePoint(cx, cy, i, at) && !edgePoint(cx, cy, i, at)) continue;
     const float dx = at.x - tap.x, dy = at.y - tap.y, sq = dx * dx + dy * dy;
     if (sq <= bestSq) {
       bestSq = sq;
@@ -560,6 +628,7 @@ void showRadar() {
   w.bannerText = theme::label(w.banner, 10, bannerTextY, "", small, theme::MUTED);
 
   refresh();
+  every(scr, GLIDE_MS, onGlide);
   lv_screen_load(scr);
   if (old && old != scr) lv_obj_delete(old);
 }

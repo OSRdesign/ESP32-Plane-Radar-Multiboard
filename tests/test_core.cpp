@@ -6,6 +6,7 @@
 
 #include "core/airlines.h"
 #include "core/airlines_data.h"
+#include "core/glide.h"
 #include "core/snapshot.h"
 #include "geo.h"
 
@@ -22,6 +23,16 @@ bool near(double value, double expected, double tolerance) { return std::fabs(va
 }  // namespace
 
 int main() {
+  // Planes between two positions: 360 kt east is 0.1852 km each second.
+  const glide::Point start = {1, 2};
+  const glide::Point moved = glide::estimate(start, 360, 90, 10);
+  check(near(moved.east, 2.852, 0.001) && near(moved.north, 2, 0.001), "glide east");
+  check(near(glide::estimate(start, 360, 0, 100).north, 2 + 15 * 0.1852, 0.001), "glide stops after 15 s");
+  check(near(glide::estimate(start, 360, 90, -3).east, 1, 0.001), "no glide backwards");
+  check(near(glide::ease({0.4f, 0}, 0.5f).east, 0.2, 0.001), "half eased");
+  check(glide::ease({0.4f, 0}, 2).east == 0, "eased away");
+  check(glide::ease({5, 0}, 0).east == 0, "big corrections jump");
+
   // Airline names from callsigns.
   const auto is = [](const char* callsign, const char* expected) {
     const char* got = airlines::name(callsign);
