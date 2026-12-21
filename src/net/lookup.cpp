@@ -6,6 +6,9 @@
 #include <SD.h>
 #include <WiFi.h>
 #include <esp_heap_caps.h>
+#ifdef BOARD_CORE2
+#include <mbedtls/platform.h>
+#endif
 
 #include "../hal/hal.h"
 #include "../version.h"
@@ -169,6 +172,18 @@ void saveCache(fs::FS* fs, const Result& r, const char* thumb, uint32_t utc) {
 }
 
 // ---- network ----
+
+#ifdef BOARD_CORE2
+// The Core2 has no free internal block large enough for the buffers of a secure connection: the large
+// ones go to PSRAM. Small ones stay in internal RAM, which is faster.
+void* tlsCalloc(size_t count, size_t size) {
+  if (count * size >= 4096) {
+    void* p = heap_caps_calloc(count, size, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (p) return p;
+  }
+  return heap_caps_calloc(count, size, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
+}
+#endif
 
 void secure(NetworkClientSecure& client) {
   client.setCACertBundle(rootca_crt_bundle_start, rootca_crt_bundle_end - rootca_crt_bundle_start);
@@ -334,7 +349,11 @@ void freeImage() {
 
 constexpr int BRIEFS = 64, QUEUE = 48;
 constexpr uint32_t RETRY_FAILED_MS = 120000;
+#ifdef BOARD_CORE2
+constexpr int MIN_HEAP_FOR_TLS = 16000;  // the large buffers are in PSRAM (see tlsCalloc)
+#else
 constexpr int MIN_HEAP_FOR_TLS = 45000;  // largest free block needed to open an HTTPS connection
+#endif
 Brief briefs[BRIEFS] = {};
 Target queued[QUEUE];
 int queuedCount = 0;
@@ -670,6 +689,9 @@ bool photosSupported() { return LOOKUP_PHOTOS && psramFound(); }
 
 void begin() {
   if (!LOOKUP_ENABLED || lock) return;  // without the lock every other call does nothing
+#ifdef BOARD_CORE2
+  if (psramFound()) mbedtls_platform_set_calloc_free(tlsCalloc, heap_caps_free);
+#endif
   lock = xSemaphoreCreateMutex();
   wake = xSemaphoreCreateBinary();
   xTaskCreatePinnedToCore(task, "lookup", 16384, nullptr, 1, nullptr, 0);
