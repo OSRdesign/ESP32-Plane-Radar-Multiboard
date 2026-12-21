@@ -1,5 +1,7 @@
 # Plan
 
+> Version 1 only, kept as a record. Version 2 is in [PLAN_V2.md](PLAN_V2.md).
+
 Status: [ ] todo, [x] done
 
 1. [x] **Scaffold** (Light) — `platformio.ini` (envs core2, cyd, pinned libs, build flags BOARD_CORE2/BOARD_CYD, monitor_speed 115200), `src/main.cpp` stub, `src/hal/hal.h`, empty board files. Verify: both envs compile.

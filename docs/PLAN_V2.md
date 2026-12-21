@@ -85,7 +85,7 @@ Done; all envs build, checked on the two-USB CYD.
 2. [x] Tap an aircraft: card on the radar, then details (altitude, speed, heading, climb, distance,
        bearing, squawk, position age; type and registration when the receiver supplies them).
        Checked on the two-USB CYD.
-3. [x] Nearest-aircraft list (20 entries), sorted by distance or altitude. Checked on the two-USB CYD.
+3. [x] Nearest-aircraft list (20 entries at first; 48 since 2.1.0 on boards with PSRAM), sorted by distance or altitude. Checked on the two-USB CYD.
 4. [x] Units: metric, aviation (ft, kt, NM), imperial; range steps follow the unit.
        Checked on the two-USB CYD.
 5. [x] Alerts: pop-up for squawk 7500/7600/7700 and watched aircraft (up to 8), light on the CYD
@@ -109,9 +109,23 @@ CYD flash after Phase 4: 84% of an OTA slot (about 320 KB free).
 
 CYD flash: 85% of an OTA slot.
 
+### 6. v2.1.0
+- [x] Guition JC3248W535C (ESP32-S3, 480x320) board.
+- [x] Online route and aircraft lookups (adsbdb.com) and photos (Planespotters.net), off on the CYD.
+- [x] French, with a language setting (see [LANGUAGES.md](LANGUAGES.md)). The CYD stays English.
+
+### 7. v2.2.0
+- [x] Arrows on the rim for planes up to 1.6 times the range away.
+- [x] Altitude and climb or descent under each callsign, with a switch on the theme page.
+- [x] Airline name from the callsign, offline (OpenFlights data).
+- [x] Gliding planes between two updates, JC3248W535C only: the redraws made touch sluggish on the
+      CYD and the Core2.
+- [x] The aircraft counter shows every aircraft the receiver lists; 48 are still kept.
+- [x] Core2: large TLS buffers in PSRAM, so routes and photos no longer fail for lack of memory.
+- [x] Checked on the two-USB CYD, Core2 and JC3248W535C. `cyd_invert` not tested on hardware.
+
 ## Later, not scheduled
-Airline and route lookup, aircraft photos, map or runway overlay (Core2 first), OpenSky fallback,
-MQTT / Home Assistant events.
+Map or runway overlay (Core2 first), OpenSky fallback, MQTT / Home Assistant events.
 
 ## Risks
 | Risk | Mitigation |

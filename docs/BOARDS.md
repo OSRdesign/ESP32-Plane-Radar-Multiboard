@@ -19,6 +19,9 @@ or 480x320 on the JC3248W535C); the user can rotate it (also to portrait) from t
 All pins, power management and touch are handled by M5Unified (`M5.begin()`); the project does not
 define any Core2 pins itself.
 
+The secure connections of the online lookups take their large buffers (4 KB and up) from PSRAM, set
+up in `src/net/lookup.cpp`: internal RAM has no block large enough for them while the app runs.
+
 ## Cheap Yellow Display (ESP32-2432S028 / "2435S028")
 
 | Item | Value |
@@ -29,7 +32,7 @@ define any Core2 pins itself.
 | Touch | XPT2046 resistive, on its own SPI bus |
 | Battery | None; the battery line is hidden |
 | SD card | Slot on VSPI: CS 5, SCK 18, MISO 19, MOSI 23 (`hal::storage()`); mounts on the board, but nothing uses it now |
-| Flashing app only | `esptool write-flash 0xE000 boot_app0.bin 0x10000 firmware.bin` keeps Wi-Fi and settings. The `boot_app0.bin` part matters: a CYD updated over Wi-Fi boots from its second app slot, and without it the new app is never run |
+| Flashing app only | `esptool write_flash 0xE000 boot_app0.bin 0x10000 firmware.bin` keeps Wi-Fi and settings. The `boot_app0.bin` part matters: a CYD updated over Wi-Fi boots from its second app slot, and without it the new app is never run |
 | Online lookups | Off (`LOOKUP_ENABLED` in `src/net/lookup.cpp`): a secure connection needs about 45 KB in one block, the CYD has 35-55 KB free while running, and the board hung after a few taps with them on. The photo page and decoder are also left out |
 | Libraries | LovyanGFX |
 | Implementation | `src/hal/board_cyd.cpp` |
@@ -178,8 +181,8 @@ never from fixed pixel positions.
    board = <platformio-board-id>
    build_flags = -DBOARD_X
    lib_deps =
-       lovyan03/LovyanGFX@^1.2.0
-       bblanchon/ArduinoJson@^7
+       lovyan03/LovyanGFX@1.2.32
+       bblanchon/ArduinoJson@7.4.3
    ```
 
 4. **Build** with `pio run -e x` and make sure it compiles without warnings; also rebuild the existing

@@ -60,13 +60,16 @@ Captured from a two-USB CYD with made-up aircraft (the CYD has no online lookups
   ranges; portrait or landscape. Planes glide between two updates of the receiver (JC3248W535C only: on the CYD and the Core2 it made touch sluggish).
 - Altitude, with climb or descent, under each callsign (can be switched off); arrows on the rim for
   planes just outside the range; the airline named from the callsign, without any online service.
-- Tap an aircraft for its details, or open the list of all aircraft that have a position, nearest
-  first (including those beyond the radar's largest range). The count on the radar is that number.
+- Tap an aircraft for its details, or open the list of the nearest aircraft that have a position
+  (48, or 20 on the CYD), including those beyond the radar's largest range. The count on the radar is
+  every aircraft your receiver lists, with or without a position.
 - Full setup on the screen: Wi-Fi, receiver search on your network, radar centre. A phone page is
   there if you prefer typing on a phone.
 - Alerts for emergency squawks, watched aircraft and passes overhead.
 - Metric, aviation or imperial units; three themes; night dimming, screen sleep and a clock when
   the sky is empty.
+- The data refreshes every 5 seconds. If the receiver stops answering, the last planes turn grey and
+  disappear after 30 seconds. If Wi-Fi drops, the board keeps retrying.
 - Updates over Wi-Fi from a browser.
 - English or French (Settings > About > Language); the setup and update web pages follow. More languages
   can be added, see [docs/LANGUAGES.md](docs/LANGUAGES.md). The CYD stays in English (no room).
@@ -185,8 +188,6 @@ until the next boot as a cache, which is the project owner's choice. Set `PHOTO_
 
 The cache is on the SD card (JC3248W535C): one small file per aircraft under `/planeradar`,
 the newest 100 kept. A card is optional; without one the lookups are repeated after a restart.
-- The data refreshes every 5 seconds. If the receiver stops answering, the last planes turn grey and
-  disappear after 30 seconds. If Wi-Fi drops, the board keeps retrying.
 
 ## Troubleshooting
 
@@ -209,7 +210,7 @@ the newest 100 kept. A card is optional; without one the lookups are repeated af
 
 ```sh
 # tests for the code without Arduino dependencies
-g++ -std=gnu++17 -Isrc tests/test_core.cpp src/geo.cpp -o test_core && ./test_core
+g++ -std=gnu++17 -Isrc tests/test_core.cpp src/geo.cpp src/core/airlines.cpp -o test_core && ./test_core
 # release files and web flasher in dist/
 pio run -e cyd -e cyd_invert -e core2 -e jc3248 && python tools/package.py
 # new screenshots (then flash the normal firmware again)

@@ -4,7 +4,7 @@ ESP32 touchscreen ADS-B radar: polls a local tar1090 `aircraft.json`, plots plan
 
 - Stack: Arduino + PlatformIO, ArduinoJson 7, LovyanGFX (CYD, and as drawing surface on the JC3248W535C with GFX Library for Arduino as its panel driver) / M5Unified+M5GFX (Core2).
 - Build: `pio run -e cyd` / `pio run -e core2` / `pio run -e jc3248`. v2 work (LVGL) follows `docs/PLAN_V2.md`. Flash: `pio run -e <env> -t upload`. Lint-ish check: all envs must compile warning-free.
-- Docs: `docs/SPEC.md` (design), `docs/PLAN.md` (tasks/status), `filemap.md` (where things live).
+- Docs: `docs/PLAN_V2.md` (design decisions and status), `docs/BOARDS.md` (per board), `filemap.md` (where things live). `docs/SPEC.md` and `docs/PLAN.md` describe version 1 only.
 
 ## Conventions
 - All app code in `src/` is board-agnostic and draws only through `lgfx::LovyanGFX&` from `hal.h` (`hal::present()` after a frame, for boards that draw into a buffer). Board specifics live ONLY in `src/hal/board_*.cpp` selected by build flag `BOARD_CORE2` / `BOARD_CYD` / `BOARD_JC3248`.

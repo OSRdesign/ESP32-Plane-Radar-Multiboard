@@ -5,4 +5,4 @@
 BIN="${1:?path to firmware.bin}"; PORT="${2:-COM36}"
 PYTHONUTF8=1 PYTHONIOENCODING=utf-8 "C:/Users/osrde/.platformio/penv/Scripts/python.exe" \
   "C:/Users/osrde/.platformio/packages/tool-esptoolpy/esptool.py" \
-  --chip esp32s3 -p "$PORT" -b 460800 write-flash 0x10000 "$BIN"
+  --chip esp32s3 -p "$PORT" -b 460800 write_flash 0x10000 "$BIN"
