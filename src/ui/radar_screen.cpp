@@ -23,7 +23,7 @@ constexpr int TAP_RADIUS = 18;  // how close a tap must be to pick an aircraft
 constexpr float EDGE_FACTOR = 1.6f;  // planes this far past the range get an arrow on the rim
 constexpr int TREND_FPM = 300;       // faster than this is shown as climbing or descending
 #ifdef BOARD_CYD
-constexpr uint32_t GLIDE_MS = 200;  // how often the planes move; the CYD draws more slowly
+constexpr uint32_t GLIDE_MS = 0;  // no gliding: the redraws made touch sluggish on the CYD
 #else
 constexpr uint32_t GLIDE_MS = 100;
 #endif
@@ -107,7 +107,7 @@ void updateGlide() {
     const glide::Point fix = {sinf(b) * p.distanceKm, cosf(b) * p.distanceKm};
     const glide::Point to = glide::estimate(fix, p.speedKt, p.trackDeg, online ? p.seenPosSec + age : p.seenPosSec);
     if (!newData && was) d.error = was->error;
-    else if (was && recent) d.error = {was->at.east - to.east, was->at.north - to.north};
+    else if (GLIDE_MS && was && recent) d.error = {was->at.east - to.east, was->at.north - to.north};
     else d.error = {0, 0};
     const glide::Point left = glide::ease(d.error, age);
     d.at = {to.east + left.east, to.north + left.north};
@@ -628,7 +628,7 @@ void showRadar() {
   w.bannerText = theme::label(w.banner, 10, bannerTextY, "", small, theme::MUTED);
 
   refresh();
-  every(scr, GLIDE_MS, onGlide);
+  if (GLIDE_MS) every(scr, GLIDE_MS, onGlide);
   lv_screen_load(scr);
   if (old && old != scr) lv_obj_delete(old);
 }

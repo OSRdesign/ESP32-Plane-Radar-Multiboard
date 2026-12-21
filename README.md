@@ -57,7 +57,7 @@ Captured from a two-USB CYD with made-up aircraft (the CYD has no online lookups
 ## Features
 
 - Radar with aircraft icons pointing along their track, short trails and colour by altitude; four
-  ranges; portrait or landscape. Planes glide between two updates of the receiver.
+  ranges; portrait or landscape. Planes glide between two updates of the receiver (not on the CYD, where it made touch sluggish).
 - Altitude, with climb or descent, under each callsign (can be switched off); arrows on the rim for
   planes just outside the range; the airline named from the callsign, without any online service.
 - Tap an aircraft for its details, or open the list of all aircraft that have a position, nearest
