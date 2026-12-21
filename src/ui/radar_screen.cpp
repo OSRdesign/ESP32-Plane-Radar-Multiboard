@@ -366,13 +366,13 @@ void refresh() {
   const int battery = hal::batteryPercent();
   // Portrait has no room below: the battery shares the line there.
   if (battery >= 0 && hal::width() > hal::height())
-    lv_label_set_text_fmt(w.counts, TR("%d aircraft\nBattery %d%%"), store.count, battery);
+    lv_label_set_text_fmt(w.counts, TR("%d aircraft\nBattery %d%%"), store.total, battery);
   else if (battery >= 0) {
     char planes[40];
-    snprintf(planes, sizeof(planes), TR("%d aircraft"), store.count);
+    snprintf(planes, sizeof(planes), TR("%d aircraft"), store.total);
     lv_label_set_text_fmt(w.counts, "%s  " LV_SYMBOL_BATTERY_FULL " %d%%", planes, battery);
   }
-  else lv_label_set_text_fmt(w.counts, TR("%d aircraft"), store.count);
+  else lv_label_set_text_fmt(w.counts, TR("%d aircraft"), store.total);
 
   refreshCard();
   updateGlide();
