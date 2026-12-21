@@ -397,6 +397,7 @@ bool doPrefetch(const Target& t, uint32_t utc) {
   x = {};
   strlcpy(x.hex, t.hex, sizeof(x.hex));
   x.route = Part::Loading;
+  remember(x);  // known from here on: the next batch must not queue it again
   fetchAircraft(t.hex, validCallsign(t.callsign) ? t.callsign : "", x);
   remember(x);
   if (sd && x.route != Part::Failed) saveCache(sd, x, "", utc);  // photo info stays unfetched (Idle)
