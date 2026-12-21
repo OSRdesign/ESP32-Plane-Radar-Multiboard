@@ -38,6 +38,7 @@ bool load(Settings& out) {
   out.nightTo = byte("nto", 7) % 24;
   out.sleepMinutes = byte("sleep", 0);
   out.idleClock = byte("clock", 0);
+  out.altitudeLabels = byte("altlab", 1);
   out.timezone = byte("tz", 2);
   out.language = byte("lang", 0);
   prefs.end();
@@ -104,6 +105,12 @@ void saveTheme(uint8_t theme) {
 void savePicture(int preset) {
   prefs.begin(NVS_NAMESPACE, false);
   prefs.putUChar("picture", static_cast<uint8_t>(preset));
+  prefs.end();
+}
+
+void saveAltitudeLabels(bool on) {
+  prefs.begin(NVS_NAMESPACE, false);
+  prefs.putUChar("altlab", on);
   prefs.end();
 }
 

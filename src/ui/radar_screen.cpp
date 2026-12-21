@@ -19,6 +19,7 @@ constexpr uint32_t HOLD_MENU_MS = 5000;
 constexpr int RANGES[3][4] = {{10, 25, 50, 100}, {5, 10, 25, 50}, {5, 15, 30, 60}};
 constexpr int TAP_RADIUS = 18;  // how close a tap must be to pick an aircraft
 constexpr float EDGE_FACTOR = 1.6f;  // planes this far past the range get an arrow on the rim
+constexpr int TREND_FPM = 300;       // faster than this is shown as climbing or descending
 
 Snapshot store;
 char selected[8] = "";
@@ -164,23 +165,40 @@ void drawPlanes(lv_event_t* e) {
     else if (p.distanceKm <= OVERHEAD_KM) drawRing(layer, at, 11, theme::TEXT);
 
     if (labels >= 10) continue;
-    lv_point_t size;
-    lv_text_get_size(&size, p.label, theme::font(10), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
-    lv_area_t a;
-    a.x1 = static_cast<int32_t>(x) + 9;
-    if (a.x1 + size.x > box.x2) a.x1 = static_cast<int32_t>(x) - 9 - size.x;
-    a.y1 = static_cast<int32_t>(y) - size.y / 2;
-    a.x2 = a.x1 + size.x;
-    a.y2 = a.y1 + size.y;
-    bool clash = false;
-    for (int k = 0; k < labels; ++k) {
-      clash |= a.x1 <= used[k].x2 && a.x2 >= used[k].x1 && a.y1 <= used[k].y2 && a.y2 >= used[k].y1;
+    // Callsign with the altitude under it; the callsign alone where two lines would cover another label.
+    char two[40] = "";
+    if (altitudeLabels && p.altitudeFt > 0) {
+      char altitude[16];
+      formatAltitude(altitude, sizeof(altitude), p.altitudeFt);
+      const char* trend = p.climbFpm > TREND_FPM ? " " LV_SYMBOL_UP : p.climbFpm < -TREND_FPM ? " " LV_SYMBOL_DOWN : "";
+      snprintf(two, sizeof(two), "%s\n%s%s", p.label, altitude, trend);
     }
-    if (clash) continue;
+    const char* shownText = nullptr;
+    lv_area_t a;
+    for (const char* candidate : {static_cast<const char*>(two), p.label}) {
+      if (!candidate[0]) continue;
+      lv_point_t size;
+      lv_text_get_size(&size, candidate, theme::font(10), 0, 0, LV_COORD_MAX, LV_TEXT_FLAG_NONE);
+      a.x1 = static_cast<int32_t>(x) + 9;
+      if (a.x1 + size.x > box.x2) a.x1 = static_cast<int32_t>(x) - 9 - size.x;
+      // The callsign stays level with the aircraft; a second line hangs below it.
+      a.y1 = static_cast<int32_t>(y) - theme::lineHeight(theme::font(10)) / 2;
+      a.x2 = a.x1 + size.x;
+      a.y2 = a.y1 + size.y;
+      bool clash = false;
+      for (int k = 0; k < labels; ++k) {
+        clash |= a.x1 <= used[k].x2 && a.x2 >= used[k].x1 && a.y1 <= used[k].y2 && a.y2 >= used[k].y1;
+      }
+      if (!clash) {
+        shownText = candidate;
+        break;
+      }
+    }
+    if (!shownText) continue;
     used[labels++] = a;
     lv_draw_label_dsc_t text;
     lv_draw_label_dsc_init(&text);
-    text.text = p.label;
+    text.text = shownText;
     text.text_local = 1;
     text.font = theme::font(10);
     text.color = theme::color(store.link == Link::Online ? (isSelected ? theme::AMBER : theme::TEXT) : theme::STALE);

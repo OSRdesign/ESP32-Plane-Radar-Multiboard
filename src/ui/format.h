@@ -8,6 +8,7 @@
 namespace ui {
 
 inline Units currentUnits = Units::Metric;  // set at boot and from the Units page
+inline bool altitudeLabels = true;           // set at boot and from the Theme page
 
 inline uint32_t altitudeColor(int altitudeFt) {
   if (altitudeFt < 10000) return theme::LOW_ALT;

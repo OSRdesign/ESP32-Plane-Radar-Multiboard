@@ -299,6 +299,8 @@ const Entry ENTRIES[] = {
      "Effacer les réglages"},
     {"Screen",
      "Écran"},
+    {"Altitude labels: %s",
+     "Altitude des avions : %s"},
     {"Brightness",
      "Luminosité"},
     {"Start radar",

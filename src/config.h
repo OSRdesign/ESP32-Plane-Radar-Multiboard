@@ -29,6 +29,7 @@ struct Settings {
   uint8_t nightFrom = 22, nightTo = 7;  // hours, local time
   uint8_t sleepMinutes = 0;             // 0: never
   bool idleClock = false;
+  bool altitudeLabels = true;           // altitude under each callsign on the radar
   uint8_t timezone = 2;                 // index in ui/timezones.h
   uint8_t language = 0;                 // index in the list of languages (src/i18n), 0: English
 };
@@ -48,6 +49,7 @@ void savePicture(int preset);
 void saveLanguage(uint8_t index);
 // Night hours, sleep, clock and time zone.
 void saveScreenOptions(const Settings& s);
+void saveAltitudeLabels(bool on);
 
 // Watched ICAO addresses, comma separated.
 String loadWatchlist();

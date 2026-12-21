@@ -3,6 +3,7 @@
 
 #include "../config.h"
 #include "../hal/hal.h"
+#include "format.h"
 #include "screens.h"
 #include "../i18n/i18n.h"
 #include "theme.h"
@@ -61,11 +62,17 @@ void showThemes() {
   header(scr, TR("Theme"), backToScreen);
   const char* const names[] = {N_("Modern dark"), N_("Green scope"), N_("High contrast")};
   for (int i = 0; i < 3; ++i) {
-    lv_obj_t* b = theme::button(scr, 8, 42 + i * 52, W - 16, 44, TR(names[i]), nullptr);
+    lv_obj_t* b = theme::button(scr, 8, 42 + i * 48, W - 16, 42, TR(names[i]), nullptr);
     lv_obj_add_event_cb(b, onTheme, LV_EVENT_CLICKED, reinterpret_cast<void*>(static_cast<intptr_t>(i)));
     lv_obj_set_style_border_width(b, i == s.theme ? 2 : 0, 0);
     lv_obj_set_style_border_color(b, theme::color(theme::ACCENT), 0);
   }
+  lv_obj_t* labels = theme::button(scr, 8, 42 + 3 * 48 + 6, W - 16, 42, "", [](lv_event_t*) {
+    altitudeLabels = !altitudeLabels;
+    config::saveAltitudeLabels(altitudeLabels);
+    go(Page::Themes);
+  });
+  lv_label_set_text_fmt(lv_obj_get_child(labels, 0), TR("Altitude labels: %s"), altitudeLabels ? TR("on") : TR("off"));
   showScreen(scr);
 }
 

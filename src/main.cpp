@@ -32,6 +32,7 @@ void setup() {
   if (s.picture != config::PICTURE_DEFAULT && s.picture != hal::defaultPicture()) hal::setPicture(s.picture);
   hal::setBrightness(s.brightness);
   ui::currentUnits = s.units;
+  ui::altitudeLabels = s.altitudeLabels;
   ui::setAlertOptions(s.alerts);
   watchlist::load();
   theme::use(static_cast<theme::Id>(s.theme));
