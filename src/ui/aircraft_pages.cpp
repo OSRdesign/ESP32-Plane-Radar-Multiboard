@@ -2,6 +2,7 @@
 #include <lvgl.h>
 #include <string.h>
 
+#include "../core/airlines.h"
 #include "../core/watchlist.h"
 #include "../hal/hal.h"
 #include "../net/lookup.h"
@@ -69,7 +70,14 @@ void refreshDetails(lv_timer_t*) {
 // Route and photo availability from the online lookup; hidden until they are known.
 void refreshOnline() {
   const lookup::Result r = lookup::get();
-  if (strcmp(r.hex, shownHex)) return;
+  const bool mine = strcmp(r.hex, shownHex) == 0;
+  // The operator from the online lookup, else the airline that the callsign names.
+  const Plane* p = findPlane(shownHex);
+  const char* airline = p && p->hasCallsign ? airlines::name(p->label) : nullptr;
+  const char* owner = mine && r.owner[0] ? r.owner : airline;
+  if (owner) lv_label_set_text_fmt(ownerLine, TR("Operator: %s"), owner);
+  else lv_label_set_text(ownerLine, "");
+  if (!mine) return;
   if (r.route == lookup::Part::Found) {
     lv_label_set_text_fmt(route, "%s " LV_SYMBOL_RIGHT " %s", r.originCode, r.destCode);
     lv_label_set_text_fmt(routeLine, TR("%s (%s)  to  %s (%s)"), r.originCity[0] ? r.originCity : r.originCode, r.originCode,
@@ -78,8 +86,6 @@ void refreshOnline() {
     lv_label_set_text(route, "");
     lv_label_set_text(routeLine, r.route == lookup::Part::Loading ? TR("Looking up the route...") : "");
   }
-  if (r.owner[0]) lv_label_set_text_fmt(ownerLine, TR("Operator: %s"), r.owner);
-  else lv_label_set_text(ownerLine, "");
   if (r.model[0]) {  // maker and model replace the receiver's short type code
     const char* reg = r.registration[0] ? r.registration : "";
     if (r.manufacturer[0] && reg[0]) lv_label_set_text_fmt(subtitle, "%s %s  -  %s", r.manufacturer, r.model, reg);

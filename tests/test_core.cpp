@@ -1,8 +1,11 @@
 // Host tests for the code without Arduino dependencies.
-//   g++ -std=gnu++17 -Isrc tests/test_core.cpp src/geo.cpp -o test_core && ./test_core
+//   g++ -std=gnu++17 -Isrc tests/test_core.cpp src/geo.cpp src/core/airlines.cpp -o test_core && ./test_core
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
+#include "core/airlines.h"
+#include "core/airlines_data.h"
 #include "core/snapshot.h"
 #include "geo.h"
 
@@ -19,6 +22,24 @@ bool near(double value, double expected, double tolerance) { return std::fabs(va
 }  // namespace
 
 int main() {
+  // Airline names from callsigns.
+  const auto is = [](const char* callsign, const char* expected) {
+    const char* got = airlines::name(callsign);
+    return expected ? got && std::strcmp(got, expected) == 0 : !got;
+  };
+  check(is("DLH4AB", "Lufthansa"), "Lufthansa");
+  check(is("AFR1234", "Air France"), "Air France");
+  check(is("EJU81QD", "easyJet Europe"), "hand-added code");
+  check(is("FGABC", nullptr), "registration as callsign");
+  check(is("DLH", nullptr) && is("", nullptr) && is("4CA7B4", nullptr), "not a flight");
+  check(is("ZZX1", nullptr), "unknown code");
+  for (int i = 1; i < AIRLINES; ++i) {
+    if (std::memcmp(AIRLINE_CODES + 3 * (i - 1), AIRLINE_CODES + 3 * i, 3) >= 0) {
+      check(false, "airline codes sorted");
+      break;
+    }
+  }
+
   // One degree of latitude, and Amsterdam to Paris.
   check(near(haversineKm(0, 0, 1, 0), 111.19, 0.05), "one degree north");
   check(near(haversineKm(52.3676, 4.9041, 48.8566, 2.3522), 430, 3), "Amsterdam to Paris");

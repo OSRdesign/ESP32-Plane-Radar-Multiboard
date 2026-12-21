@@ -140,6 +140,7 @@ void showAbout() {
   lv_label_set_text_fmt(text, TR("Plane Radar %s\nWi-Fi: %s\nAddress: %s\nReceiver: %s\nScreen: %s\nFree memory: %u KB"),
                         FIRMWARE_VERSION, s.ssid.c_str(), online ? WiFi.localIP().toString().c_str() : TR("not connected"),
                         s.receiver.c_str(), hal::panelName(), static_cast<unsigned>(ESP.getFreeHeap() / 1024));
+  theme::label(scr, 10, hal::height() - 104, TR("Airline names: OpenFlights (ODbL)"), theme::font(10), theme::MUTED);
   // Update and language side by side, then the erase button.
   const bool languages = i18n::count() > 1;  // a board without room for translations shows no button
   const int half = languages ? (hal::width() - 24) / 2 : hal::width() - 16;

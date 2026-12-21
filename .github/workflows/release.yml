@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Unit tests
-        run: g++ -std=gnu++17 -Wall -Werror -Isrc tests/test_core.cpp src/geo.cpp -o test_core && ./test_core
+        run: g++ -std=gnu++17 -Wall -Werror -Isrc tests/test_core.cpp src/geo.cpp src/core/airlines.cpp -o test_core && ./test_core
       - name: Install PlatformIO
         run: pip install platformio
       - name: Build

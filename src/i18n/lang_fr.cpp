@@ -313,6 +313,8 @@ const Entry ENTRIES[] = {
      "Plane Radar %s\nWi-Fi : %s\nAdresse : %s\nRécepteur : %s\nÉcran : %s\nMémoire libre : %u Ko"},
     {"not connected",
      "non connecté"},
+    {"Airline names: OpenFlights (ODbL)",
+     "Compagnies : OpenFlights (ODbL)"},
     {"Update firmware",
      "Mettre à jour"},
     {"Landscape",

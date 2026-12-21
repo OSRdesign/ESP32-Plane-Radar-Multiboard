@@ -234,6 +234,9 @@ Routes and aircraft data: [adsbdb.com](https://www.adsbdb.com). Photos:
 [Planespotters.net](https://www.planespotters.net), each by its photographer. The text font is
 Montserrat (SIL Open Font License); its accented letters were generated with
 [lv_font_conv](https://github.com/lvgl/lv_font_conv).
+Airline names shown from the callsign: [OpenFlights](https://openflights.org/data.php) airline
+database, [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/); the generated
+table `src/core/airlines_data.h` is under that licence, not MIT.
 
 ## License
 

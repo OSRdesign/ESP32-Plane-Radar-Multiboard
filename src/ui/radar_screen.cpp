@@ -3,6 +3,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "../core/airlines.h"
 #include "../hal/hal.h"
 #include "../net/lookup.h"
 #include "format.h"
@@ -24,6 +25,7 @@ constexpr int TREND_FPM = 300;       // faster than this is shown as climbing or
 Snapshot store;
 char selected[8] = "";
 int infoTop = 0, infoLine = 0;  // where the card's text lines start, and their height
+int infoBottom = 0;             // the card's height
 char overheadHex[8] = "";
 int rangeIndex = 0;
 uint32_t pressMs = 0;
@@ -39,7 +41,7 @@ struct Widgets {
   lv_obj_t* cardTitle;
   lv_obj_t* cardName;
   lv_obj_t* cardInfo;
-  lv_obj_t* cardModel;  // maker and model, large screens only
+  lv_obj_t* cardModel;  // airline, and on large screens maker and model
   lv_obj_t* banner;
   lv_obj_t* bannerTitle;
   lv_obj_t* bannerText;
@@ -251,6 +253,10 @@ void refreshCard() {
   }
   // Route and aircraft model from the online lookup, where the card has room for them.
   lv_label_set_text(w.cardModel, "");
+  char extra[96] = "";
+  // The airline needs no network. The small portrait card has no line to spare.
+  const char* airline = shown->hasCallsign && (land || theme::roomy()) ? airlines::name(shown->label) : nullptr;
+  if (airline) strlcpy(extra, airline, sizeof(extra));
   if (theme::roomy()) {
     lookup::Brief b;
     if (!lookup::brief(shown->hex, b)) {  // not prefetched yet: ask for it now
@@ -263,10 +269,18 @@ void refreshCard() {
       ++lines;
     }
     if (b.route != lookup::Part::Idle && b.model[0]) {
-      if (b.manufacturer[0]) lv_label_set_text_fmt(w.cardModel, "%s %s", b.manufacturer, b.model);
-      else lv_label_set_text(w.cardModel, b.model);
-      lv_obj_set_y(w.cardModel, infoTop + lines * infoLine + 2);
+      const size_t n = strlen(extra);
+      snprintf(extra + n, sizeof(extra) - n, "%s%s%s%s", n ? "\n" : "", b.manufacturer, b.manufacturer[0] ? " " : "",
+               b.model);
     }
+  }
+  // Only as many whole lines as the card has left.
+  const int y = infoTop + lines * infoLine + 2;
+  const int room = (infoBottom - y) / infoLine;
+  if (extra[0] && room > 0) {
+    lv_obj_set_y(w.cardModel, y);
+    lv_obj_set_height(w.cardModel, (room < 3 ? room : 3) * infoLine);
+    lv_label_set_text(w.cardModel, extra);
   }
   lv_label_set_text(w.cardInfo, text);
 }
@@ -520,6 +534,7 @@ void showRadar() {
 
   infoTop = land ? cardNameY + nameFontH + 6 : 12;
   infoLine = smallH;
+  infoBottom = cardH;
   w.cardModel = theme::label(w.card, 6, infoTop, "", small, theme::MUTED);
   lv_obj_set_width(w.cardModel, (land ? colW : W - 96) - 12);
   lv_label_set_long_mode(w.cardModel, LV_LABEL_LONG_DOT);
