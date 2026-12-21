@@ -18,6 +18,7 @@ constexpr uint32_t HOLD_MENU_MS = 5000;
 // In the chosen distance unit; all stay within MAX_RANGE_KM.
 constexpr int RANGES[3][4] = {{10, 25, 50, 100}, {5, 10, 25, 50}, {5, 15, 30, 60}};
 constexpr int TAP_RADIUS = 18;  // how close a tap must be to pick an aircraft
+constexpr float EDGE_FACTOR = 1.6f;  // planes this far past the range get an arrow on the rim
 
 Snapshot store;
 char selected[8] = "";
@@ -62,6 +63,14 @@ bool toScope(float cx, float cy, float eastKm, float northKm, ScreenPoint& out) 
 bool planePoint(float cx, float cy, const Plane& p, ScreenPoint& out) {
   const float b = p.bearingDeg * DEG_TO_RAD;
   return toScope(cx, cy, sinf(b) * p.distanceKm, cosf(b) * p.distanceKm, out);
+}
+
+// Place of the rim arrow for a plane just outside the range.
+bool edgePoint(float cx, float cy, const Plane& p, ScreenPoint& out) {
+  if (p.distanceKm <= rangeKm() || p.distanceKm > rangeKm() * EDGE_FACTOR) return false;
+  const float b = p.bearingDeg * DEG_TO_RAD;
+  out = {cx + sinf(b) * (R - 6), cy - cosf(b) * (R - 6)};
+  return true;
 }
 
 uint32_t planeColor(const Plane& p) {
@@ -111,6 +120,24 @@ void drawPlanes(lv_event_t* e) {
       drawLine(layer, from, to, planeColor(p), static_cast<lv_opa_t>(170 - k * 18));
       from = to;
     }
+  }
+
+  // Arrows on the rim, pointing out towards planes just past the range.
+  for (int i = 0; i < store.count; ++i) {
+    const Plane& p = store.planes[i];
+    ScreenPoint at;
+    if (!edgePoint(cx, cy, p, at)) continue;
+    const float b = p.bearingDeg * DEG_TO_RAD, s = sinf(b), c = cosf(b);
+    lv_draw_triangle_dsc_t tri;
+    lv_draw_triangle_dsc_init(&tri);
+    tri.color = theme::color(planeColor(p));
+    const float shape[3][2] = {{0, -6}, {-5, 3}, {5, 3}};
+    for (int k = 0; k < 3; ++k) {
+      tri.p[k].x = static_cast<lv_value_precise_t>(lroundf(at.x + shape[k][0] * c - shape[k][1] * s));
+      tri.p[k].y = static_cast<lv_value_precise_t>(lroundf(at.y + shape[k][0] * s + shape[k][1] * c));
+    }
+    lv_draw_triangle(layer, &tri);
+    if (strcmp(p.hex, selected) == 0) drawRing(layer, at, 10, theme::AMBER);
   }
 
   lv_area_t used[10];  // label boxes, to skip labels that would overlap
@@ -300,7 +327,7 @@ const Plane* planeAt(const lv_point_t& tap) {
   float bestSq = TAP_RADIUS * TAP_RADIUS;
   for (int i = 0; i < store.count; ++i) {
     ScreenPoint at;
-    if (!planePoint(cx, cy, store.planes[i], at)) continue;
+    if (!planePoint(cx, cy, store.planes[i], at) && !edgePoint(cx, cy, store.planes[i], at)) continue;
     const float dx = at.x - tap.x, dy = at.y - tap.y, sq = dx * dx + dy * dy;
     if (sq <= bestSq) {
       bestSq = sq;
