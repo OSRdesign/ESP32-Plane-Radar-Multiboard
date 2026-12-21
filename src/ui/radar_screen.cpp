@@ -22,10 +22,10 @@ constexpr int RANGES[3][4] = {{10, 25, 50, 100}, {5, 10, 25, 50}, {5, 15, 30, 60
 constexpr int TAP_RADIUS = 18;  // how close a tap must be to pick an aircraft
 constexpr float EDGE_FACTOR = 1.6f;  // planes this far past the range get an arrow on the rim
 constexpr int TREND_FPM = 300;       // faster than this is shown as climbing or descending
-#ifdef BOARD_CYD
-constexpr uint32_t GLIDE_MS = 0;  // no gliding: the redraws made touch sluggish on the CYD
+#ifdef BOARD_JC3248
+constexpr uint32_t GLIDE_MS = 100;  // how often the planes move
 #else
-constexpr uint32_t GLIDE_MS = 100;
+constexpr uint32_t GLIDE_MS = 0;  // no gliding: the redraws made touch sluggish on the CYD and the Core2
 #endif
 
 Snapshot store;
